@@ -23,6 +23,8 @@ from thinkshift.effort import (
 from thinkshift.mcp_server import serve_stdio
 from thinkshift.providers import (
     AnthropicProvider,
+    AntigravityProvider,
+    CodexCLIProvider,
     GeminiProvider,
     MockProvider,
     ModelProvider,
@@ -31,6 +33,8 @@ from thinkshift.providers import (
     make_ollama_provider,
     make_openrouter_provider,
 )
+from thinkshift.providers.antigravity import DEFAULT_ANTIGRAVITY_MODELS
+from thinkshift.providers.codex_cli import CODEX_REASONING_EFFORT
 from thinkshift.telemetry import (
     export_benchmark_markdown,
     export_run_html,
@@ -43,6 +47,8 @@ from thinkshift.yaml_loader import load_pipeline_yaml
 PROVIDER_CHOICES = [
     "mock",
     "gemini",
+    "antigravity",
+    "codex",
     "openai",
     "anthropic",
     "deepseek",
@@ -62,6 +68,10 @@ def _make_provider(
         return MockProvider()
     if lowered == "gemini":
         return GeminiProvider(model=model)
+    if lowered == "antigravity":
+        return AntigravityProvider(model=model)
+    if lowered == "codex":
+        return CodexCLIProvider(model=model)
     if lowered == "openai":
         return OpenAIProvider(model=model, base_url=base_url)
     if lowered == "anthropic":
@@ -87,16 +97,23 @@ def _cmd_list(console: Console) -> int:
     console.print(demo_table)
 
     tier_table = Table(title="Unified Thinking Effort Mapping", box=box.ROUNDED, header_style="bold")
-    tier_table.add_column("ThinkShift Effort", style="bold yellow")
-    tier_table.add_column("Gemini (thinking_level)")
-    tier_table.add_column("OpenAI / Compat")
-    tier_table.add_column("Anthropic (budget)")
-    tier_table.add_column("DeepSeek / Ollama")
+    tier_table.add_column("Effort", style="bold yellow")
+    tier_table.add_column("Gemini")
+    tier_table.add_column("Antigravity Agent")
+    tier_table.add_column("Codex CLI")
+    tier_table.add_column("OpenAI")
+    tier_table.add_column("Anthropic")
     for tier in Effort:
         oa = OPENAI_REASONING_EFFORT[tier] or "off"
         an = f"{ANTHROPIC_THINKING_BUDGET[tier]:,}" if ANTHROPIC_THINKING_BUDGET[tier] else "off"
-        ds = "reasoner / r1" if tier >= Effort.HIGH else "chat / qwen3"
-        tier_table.add_row(tier.value, GEMINI_THINKING_LEVEL[tier], oa, an, ds)
+        tier_table.add_row(
+            tier.value,
+            GEMINI_THINKING_LEVEL[tier],
+            DEFAULT_ANTIGRAVITY_MODELS[tier],
+            CODEX_REASONING_EFFORT[tier],
+            oa,
+            an,
+        )
     console.print(tier_table)
     return 0
 
@@ -199,6 +216,56 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     return serve_stdio(provider)
 
 
+def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
+    target = args.agent.lower()
+    provider = args.provider
+    extra = "gemini" if provider in ("gemini", "antigravity") else (
+        "anthropic" if provider == "anthropic" else (
+            "openai" if provider in ("openai", "deepseek", "ollama", "openrouter") else ""
+        )
+    )
+    pkg_spec = (
+        f"thinkshift[{extra}] @ git+https://github.com/zh683/thinkshift.git"
+        if extra
+        else "git+https://github.com/zh683/thinkshift"
+    )
+
+    if target == "codex":
+        console.print("[bold]Codex CLI — Register ThinkShift MCP Review Gate[/bold]\n")
+        console.print(
+            f"  codex mcp add thinkshift -- uvx --from \"{pkg_spec}\" thinkshift mcp --provider {provider}\n"
+        )
+        console.print("[bold]Or add to ~/.codex/config.toml:[/bold]\n")
+        console.print(
+            "[mcp_servers.thinkshift]\n"
+            'command = "uvx"\n'
+            f'args = ["--from", "{pkg_spec}", "thinkshift", "mcp", "--provider", "{provider}"]\n'
+        )
+        console.print(
+            "[bold]Install Skill:[/bold] copy `.agents/skills/thinkshift/SKILL.md` into `~/.codex/skills/thinkshift/SKILL.md`"
+        )
+        return 0
+
+    if target == "antigravity":
+        cfg = {
+            "mcpServers": {
+                "thinkshift": {
+                    "command": "uvx",
+                    "args": ["--from", pkg_spec, "thinkshift", "mcp", "--provider", provider],
+                }
+            }
+        }
+        console.print("[bold]Antigravity — Add to ~/.gemini/config/mcp_config.json:[/bold]\n")
+        console.print(json.dumps(cfg, indent=2))
+        console.print(
+            "\n[bold]Skill Auto-Discovery:[/bold] Antigravity automatically discovers `.agents/skills/thinkshift/SKILL.md` "
+            "in any workspace (or copy it into `~/.gemini/config/skills/thinkshift/SKILL.md` globally)."
+        )
+        return 0
+
+    raise ValueError(f"Unsupported setup target '{target}'.")
+
+
 def _add_provider_flags(parser: argparse.ArgumentParser, *, default_provider: str = "mock") -> None:
     parser.add_argument(
         "--provider",
@@ -292,6 +359,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_provider_flags(mcp_p, default_provider="mock")
 
+    setup_p = subparsers.add_parser(
+        "setup",
+        help="Print copy-paste MCP + Skill installation snippets for Codex CLI or Antigravity.",
+    )
+    setup_p.add_argument("agent", choices=["codex", "antigravity"], help="Target host agent.")
+    setup_p.add_argument(
+        "--provider",
+        default="gemini",
+        choices=PROVIDER_CHOICES,
+        help="Backing provider used by the ThinkShift MCP review gate (default: gemini).",
+    )
+
     return parser
 
 
@@ -311,6 +390,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run(args, console)
     if args.command == "bench":
         return _cmd_bench(args, console)
+    if args.command == "setup":
+        return _cmd_setup(args, console)
     parser.error(f"Unknown command: {args.command}")
     return 2
 

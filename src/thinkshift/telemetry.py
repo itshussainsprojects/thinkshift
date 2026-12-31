@@ -18,9 +18,10 @@ from thinkshift.effort import Effort
 
 # Transparent reference pricing ($ per 1M tokens: input, output_or_thought)
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
-    # Gemini current family
+    # Gemini & Antigravity current family
     "gemini-3.5-flash-lite": (0.10, 0.40),
     "gemini-helium": (0.30, 1.80),
+    "gemini-4-hydrogen": (0.40, 2.00),
     "gemini-4-neon": (1.25, 7.50),
     "gemini-4-carbon": (2.50, 12.00),
     # OpenAI reasoning family

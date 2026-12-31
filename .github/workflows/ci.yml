@@ -38,6 +38,8 @@ jobs:
       - name: Smoke test CLI
         run: |
           uv run --python ${{ matrix.python-version }} thinkshift list
+          uv run --python ${{ matrix.python-version }} thinkshift setup codex
+          uv run --python ${{ matrix.python-version }} thinkshift setup antigravity
           uv run --python ${{ matrix.python-version }} thinkshift demo storyboard --async --no-diff
           uv run --python ${{ matrix.python-version }} thinkshift run examples/short_film_storyboard/standalone.yaml --task "Storm harbor blackout rescue" --no-diff
           uv run --python ${{ matrix.python-version }} thinkshift bench storyboard

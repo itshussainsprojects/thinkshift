@@ -1,7 +1,9 @@
 """Model provider implementations for ThinkShift."""
 
 from thinkshift.providers.anthropic_provider import AnthropicProvider
+from thinkshift.providers.antigravity import AntigravityProvider
 from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.providers.codex_cli import CodexCLIProvider
 from thinkshift.providers.gemini import GeminiProvider
 from thinkshift.providers.mock import MockProvider
 from thinkshift.providers.openai_provider import OpenAIProvider
@@ -13,6 +15,8 @@ from thinkshift.providers.presets import (
 
 __all__ = [
     "AnthropicProvider",
+    "AntigravityProvider",
+    "CodexCLIProvider",
     "GeminiProvider",
     "MockProvider",
     "ModelProvider",

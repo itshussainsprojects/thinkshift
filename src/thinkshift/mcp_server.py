@@ -18,7 +18,7 @@ from thinkshift.providers.base import ModelProvider, ProviderRequest
 from thinkshift.yaml_loader import load_pipeline_yaml
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "thinkshift-mcp", "version": "0.2.0"}
+SERVER_INFO = {"name": "thinkshift-mcp", "version": "0.2.1"}
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {

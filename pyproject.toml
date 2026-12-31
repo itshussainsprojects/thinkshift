@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "thinkshift"
-version = "0.2.0"
+version = "0.2.1"
 description = "Shift thinking effort per agent stage — escalate automatically only when a context-isolated lead reviewer rejects."
 readme = "README.md"
 license = { text = "MIT" }

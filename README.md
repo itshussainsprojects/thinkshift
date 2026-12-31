@@ -161,7 +161,31 @@ thinkshift run examples/short_film_storyboard/standalone.yaml --task "Harbor bla
 
 ---
 
-## MCP Review-Gate Server (Claude Code / Cursor / Codex)
+## Native Agent Integrations (Codex CLI & Google Antigravity)
+
+ThinkShift works **in both directions** with **OpenAI Codex CLI** and **Google Antigravity**:
+
+### 1. Use Codex CLI or Antigravity Managed Agent as a ThinkShift Backend
+```bash
+# Orchestrate non-interactive `codex exec` stages (`--output-schema`, read-only review sandbox)
+thinkshift demo storyboard --provider codex --async
+
+# Orchestrate Google Antigravity Managed Agent (`antigravity-preview-09-2026` on v1beta)
+GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
+```
+
+### 2. Attach ThinkShift inside Codex CLI & Antigravity (Skill + MCP Review Gate)
+- **Portable Skill**: [`.agents/skills/thinkshift/SKILL.md`](./.agents/skills/thinkshift/SKILL.md) (auto-discovered by Antigravity workspaces; installable into `~/.codex/skills/thinkshift/SKILL.md` for Codex).
+- **One-command config generator**:
+  ```bash
+  thinkshift setup codex --provider openai        # codex mcp add + ~/.codex/config.toml
+  thinkshift setup antigravity --provider gemini  # ~/.gemini/config/mcp_config.json
+  ```
+- Full guides & drop-in config files: [`integrations/codex/`](./integrations/codex/) · [`integrations/antigravity/`](./integrations/antigravity/)
+
+---
+
+## MCP Review-Gate Server (Claude Code / Cursor / Codex / Antigravity)
 
 ThinkShift ships with a zero-dependency stdio MCP server (`thinkshift mcp`) exposing three tools:
 - `isolated_lead_review` — black-box lead-model review with zero author chat history
@@ -192,13 +216,13 @@ Add to your MCP config (e.g. Claude Code / Cursor):
 
 ## Cross-Provider Effort Mapping
 
-| ThinkShift `Effort` | Gemini (`thinking_level`) | OpenAI (`reasoning_effort`) | Anthropic (`budget_tokens`) | DeepSeek | Local Ollama |
-| --- | --- | --- | --- | --- | --- |
-| `none` | `minimal` | off | `0` (off) | `deepseek-chat` | `qwen3:8b` |
-| `low` | `low` | `low` | `1,024` | `deepseek-chat` | `qwen3:8b` |
-| `medium` | `medium` | `medium` | `4,096` | `deepseek-chat` | `qwen3:8b` |
-| `high` | `high` | `high` | `12,000` | `deepseek-reasoner` | `deepseek-r1:14b` |
-| `max` | `xhigh` | `high` | `24,000` | `deepseek-reasoner` | `deepseek-r1:14b` |
+| ThinkShift `Effort` | Gemini (`thinking_level`) | Antigravity Agent (`agent_config.model`) | Codex CLI (`model_reasoning_effort`) | OpenAI (`reasoning_effort`) | Anthropic (`budget_tokens`) | DeepSeek / Ollama |
+| --- | --- | --- | --- | --- | --- | --- |
+| `none` | `minimal` | `gemini-3.5-flash-lite` | `minimal` | off | `0` (off) | `deepseek-chat` / `qwen3:8b` |
+| `low` | `low` | `gemini-3.5-flash-lite` | `low` | `low` | `1,024` | `deepseek-chat` / `qwen3:8b` |
+| `medium` | `medium` | `gemini-4-hydrogen` | `medium` | `medium` | `4,096` | `deepseek-chat` / `qwen3:8b` |
+| `high` | `high` | `gemini-4-neon` | `high` | `high` | `12,000` | `deepseek-reasoner` / `deepseek-r1:14b` |
+| `max` | `xhigh` | `gemini-4-carbon` | `xhigh` | `high` | `24,000` | `deepseek-reasoner` / `deepseek-r1:14b` |
 
 All providers accept either a single model override (`--model ...`) or a per-effort routing map (`model_by_effort={...}`).
 
@@ -212,6 +236,7 @@ thinkshift demo storyboard --async                                    # Instant 
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # Run your own standalone YAML & export HTML report
 thinkshift bench storyboard --md-out bench.md                         # Compare all-low vs all-high vs thinkshift
 thinkshift mcp --provider gemini                                      # Start stdio MCP review-gate server
+thinkshift setup codex / antigravity                                  # Print copy-paste MCP + Skill setup snippets
 ```
 
 ### Sample Benchmark Output (`thinkshift bench storyboard`)
