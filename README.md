@@ -23,26 +23,30 @@ Distilled from real multi-stage short-film production pipelines (beat sheet → 
 
 ## Try It in 10 Seconds (Zero API Keys Required)
 
+Run directly from GitHub via [`uvx`](https://docs.astral.sh/uv/) — no clone, no API keys needed:
+
 ```bash
 # 1. Watch the flagship short-film storyboard pipeline (LOW -> MED -> HIGH lead review -> surgical MED->HIGH patch)
-uvx thinkshift demo storyboard
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard
 
 # 2. Benchmark all-low vs all-high vs thinkshift on the same isolated judge
-uvx thinkshift bench storyboard
+uvx --from git+https://github.com/zh683/thinkshift thinkshift bench storyboard
 
 # 3. Try a second domain (API Spec Review) or run live with Gemini / OpenAI / Anthropic
-uvx thinkshift demo api-spec
-GEMINI_API_KEY=... uvx --with "thinkshift[gemini]" thinkshift demo storyboard --provider gemini
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec
+GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider gemini
 ```
 
-Or install into your project:
+Or install into your Python project:
 
 ```bash
-pip install thinkshift                  # core runtime + CLI + mock provider
-pip install "thinkshift[gemini]"        # Google Gemini (google-genai Interactions API)
-pip install "thinkshift[openai]"        # OpenAI & OpenAI-compatible endpoints
-pip install "thinkshift[anthropic]"     # Anthropic Claude extended thinking
+pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git"             # core runtime + CLI + mock provider
+pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git"     # Google Gemini (google-genai Interactions API)
+pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"     # OpenAI & OpenAI-compatible endpoints
+pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude extended thinking
 ```
+
+> Once published to PyPI, the shorter `uvx thinkshift demo storyboard` and `pip install thinkshift` forms work identically.
 
 ---
 
