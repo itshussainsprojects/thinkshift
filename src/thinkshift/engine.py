@@ -200,9 +200,22 @@ class Pipeline:
         artifacts: dict[str, BaseModel],
         rework_issues: Sequence[ReviewIssue] | None = None,
     ) -> tuple[str, str]:
+        mode_guidance = {
+            "divergent": (
+                " Cognitive mode: DIVERGENT — prioritize original, non-cliché ideas, vivid visual or "
+                "architectural angles, and bold creative choices without over-constraining into safe clichés; "
+                "downstream lead review will enforce final polish."
+            ),
+            "convergent": (
+                " Cognitive mode: CONVERGENT — prioritize strict logical precision, internal consistency, "
+                "and exact adherence to every upstream contract."
+            ),
+            "balanced": "",
+        }[stage.mode]
         system_prompt = (
             f"You are {stage.role} executing stage '{stage.id}' in pipeline '{self.name}'. "
             f"Return valid JSON strictly conforming to schema '{stage.output_schema.__name__}'."
+            f"{mode_guidance}"
         )
         sections = [
             f"## Task\n{task_input}",

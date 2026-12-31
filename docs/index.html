@@ -4,9 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ThinkShift — Interactive Tiered Thinking Trace Explorer</title>
-<meta name="description" content="Interactive trace & surgical rework explorer for ThinkShift: shift thinking effort per agent stage, escalate only when a context-isolated lead reviewer rejects." />
-<meta property="og:title" content="ThinkShift — Tiered Thinking-Effort Multi-Agent Orchestrator" />
-<meta property="og:description" content="Inspect live waterfalls, isolated lead-reviewer blockers, and surgical item-level rework diffs right in your browser." />
+<meta name="description" content="Diverge low, converge high — interactive trace & surgical rework explorer for ThinkShift, backed by 8 LLM reasoning-creativity & overthinking papers." />
+<meta property="og:title" content="ThinkShift — Diverge Low, Converge High Multi-Agent Orchestrator" />
+<meta property="og:description" content="Preserve low-effort creative divergence, enforce zero-leak high-reasoning lead review, and escalate only on rejected items." />
 <style>
   :root[data-theme="dark"] {
     --bg: #0d0e11; --surface: #121316; --surface2: #18191d; --border: rgba(228,228,231,0.72);
@@ -130,7 +130,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>ThinkShift</h1>
-        <span class="badge-v">v0.2.0</span>
+        <span class="badge-v">v0.2.1</span>
       </div>
       <div class="actions">
         <button class="btn" id="themeBtn" type="button">Light / Dark</button>
@@ -138,7 +138,7 @@
         <a class="btn primary" href="https://github.com/zh683/thinkshift">GitHub Repo ↗</a>
       </div>
     </div>
-    <p class="tagline">Shift thinking effort per agent stage — escalate automatically only when a context-isolated lead reviewer rejects.</p>
+    <p class="tagline">Diverge low, converge high — preserve low-effort creative divergence, enforce zero-leak lead review, and escalate only on rejected items.</p>
     <div class="cmdbar">
       <code id="quickCmd">uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async</code>
       <button class="btn" id="copyCmd" type="button">Copy</button>
@@ -190,6 +190,35 @@
       <button class="tab" data-snippet="local" type="button">DeepSeek / Local Ollama</button>
     </div>
     <div class="codeblock" id="snippetBox"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">Research-Backed Cognitive Architecture — Why Diverge Low, Converge High?</div>
+    <p style="color:var(--fg-soft); font-size:13.5px; margin-bottom:14px;">
+      Even if frontier compute were free, running maximum thinking effort on every stage harms creative ideation and multi-step execution. ThinkShift separates <strong>low-effort divergent exploration</strong> from <strong>context-isolated high-effort convergent critique</strong> (<a href="https://github.com/zh683/thinkshift/blob/main/docs/research.md" style="color:var(--info);">full 8-paper bibliography &amp; analysis ↗</a>):
+    </p>
+    <div class="items-grid">
+      <div class="item-card">
+        <div class="item-hdr"><strong>Diversity Decay Theorem</strong><span class="item-tag fix">Cambridge · 2026</span></div>
+        <div class="kv">Correctness-driven reasoning RL slashes semantic entropy into a rigid "reasoning monoculture", suppressing creative solutions.</div>
+        <div class="kv"><a href="https://arxiv.org/abs/2601.00747" style="color:var(--info);">Luyten &amp; van der Schaar (arXiv:2601.00747) ↗</a></div>
+      </div>
+      <div class="item-card">
+        <div class="item-hdr"><strong>Diversity Collapse in Reasoning</strong><span class="item-tag fix">CMU · 2025–26</span></div>
+        <div class="kv">Reasoning fine-tuning boosts narrow <code>Pass@1</code> while collapsing multi-path <code>Pass@k</code> exploration and strategic diversity.</div>
+        <div class="kv"><a href="https://arxiv.org/abs/2501.12948" style="color:var(--info);">Dang et al. (arXiv:2501.12948) ↗</a> · <a href="https://arxiv.org/abs/2607.19523" style="color:var(--info);">arXiv:2607.19523 ↗</a></div>
+      </div>
+      <div class="item-card">
+        <div class="item-hdr"><strong>Decoupled Diverge → Converge</strong><span class="item-tag fix">MPI-SWS · 2025</span></div>
+        <div class="kv">Separating unconstrained divergent exploration from convergent constraint verification yields <strong>~1.6× more distinct high-utility creative outputs</strong>.</div>
+        <div class="kv"><a href="https://arxiv.org/abs/2512.23601" style="color:var(--info);">CreativeDC (arXiv:2512.23601) ↗</a></div>
+      </div>
+      <div class="item-card">
+        <div class="item-hdr"><strong>Overthinking &amp; Self-Review Limits</strong><span class="item-tag fix">Berkeley · DeepMind</span></div>
+        <div class="kv">Curbing agentic overthinking lifts performance ~30% at -43% compute, while isolated external review beats biased same-thread self-critique.</div>
+        <div class="kv"><a href="https://arxiv.org/abs/2502.08235" style="color:var(--info);">Cuadron et al. (arXiv:2502.08235) ↗</a> · <a href="https://arxiv.org/abs/2310.01798" style="color:var(--info);">Huang et al. (ICLR 2024) ↗</a></div>
+      </div>
+    </div>
   </section>
 
   <footer>

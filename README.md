@@ -22,11 +22,11 @@
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-fafafa?style=flat-square&amp;labelColor=18181b" />
 </p>
 
-**ThinkShift** is a lightweight Python runtime, CLI, and MCP review-gate server for **tiered thinking-effort multi-agent orchestration** — with only 3 core dependencies (`pydantic`, `pyyaml`, `rich`).
+**ThinkShift** is a lightweight Python runtime, CLI, and MCP review-gate server for **dual-process, tiered thinking-effort multi-agent orchestration** — with only 3 core dependencies (`pydantic`, `pyyaml`, `rich`).
 
-Instead of burning frontier reasoning tokens on every pipeline stage—or trusting fast models without verification—ThinkShift lets you assign explicit thinking gears (`none | low | medium | high | max`) to each stage, gates output behind a **context-isolated Lead Reviewer**, enforces **`global_invariants`**, and **surgically patches only rejected list items in parallel at an escalated effort tier**.
+**Diverge Low, Converge High.** Running maximum reasoning effort on every stage doesn't just waste money and latency—recent research shows it actively **collapses creative diversity into a rigid "reasoning monoculture"** and triggers agentic overthinking. ThinkShift lets creative & ideation stages run at **low/medium effort (`mode: divergent`)** to preserve bold, non-cliché exploration, gates output behind a **context-isolated high-effort Lead Reviewer**, enforces **`global_invariants`**, and **surgically patches only rejected items in parallel at an escalated effort tier**—leaving the creative gems untouched.
 
-👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)**
+👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (8 Papers)](./docs/research.md)**
 
 ---
 
@@ -73,14 +73,28 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 ---
 
-## Why ThinkShift?
+## Why ThinkShift? (Better Creativity *and* Lower Cost)
 
-| Pattern | Cost & Latency | Continuity / QA | Failure Mode |
-| --- | --- | --- | --- |
-| **All-High Reasoning** | Expensive & slow on every step | High, still misses cross-stage slips | Over-thinks simple steps; full reruns multiply cost |
-| **All-Low / Fast Models** | Cheap & fast | Low on multi-step constraints | Silent drift & continuity breaks compound downstream |
-| **Same-Thread Self-Review** | Moderate | Unreliable | Context coherence bias — authors rubber-stamp their own drafts |
-| **ThinkShift (Tiered + Isolated Gate + Escalation)** | **Cuts cost & wall latency vs All-High** | **Strict isolated lead-model QA + Global Invariants** | **Surgically patches only failing items (`shots[2]`, `shots[4]`) in parallel at escalated effort** |
+| Pattern | Creative Divergence & Design | Continuity / QA | Cost & Latency | Failure Mode |
+| --- | --- | --- | --- | --- |
+| **All-High Reasoning** | **Low** — correctness-driven reasoning sharpens probability mass into safe clichés (*diversity collapse*) | High, yet still misses cross-stage slips | Expensive & slow on every step | Overthinks simple ideation; full reruns wipe out good creative choices |
+| **All-Low / Fast Models** | **High** — broader semantic entropy & bolder design leaps | Low on multi-step constraints | Cheap & fast | Silent drift & continuity breaks compound downstream |
+| **Same-Thread Self-Review** | Moderate | Unreliable | Moderate | Context coherence bias — authors rationalize their own mistakes |
+| **ThinkShift (Diverge Low, Converge High)** | **High — preserves divergent leaps (`LOW`, `mode: divergent`) & untouched items** | **Strict isolated lead-model QA + Global Invariants** | **Cuts cost & wall latency vs All-High** | **Surgically patches only failing items (`shots[2]`, `shots[4]`) in parallel at escalated effort** |
+
+---
+
+## Research Foundations: Why Not Just Run High Effort Everywhere?
+
+ThinkShift's architecture is grounded in recent empirical and theoretical findings on reasoning models, creativity, and self-correction (full breakdown in [`docs/research.md`](./docs/research.md)):
+
+| Finding | Verified Paper | Takeaway for ThinkShift |
+| --- | --- | --- |
+| **Correctness-driven reasoning causes diversity collapse** | Luyten & van der Schaar (Cambridge, 2026), [*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747) (`arXiv:2601.00747`) | Proves the *Diversity Decay Theorem*: RL/reasoning loops slash semantic entropy into a **"reasoning monoculture"**. Keep ideation stages at `LOW` effort (`mode: divergent`). |
+| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, 2025), [*Assessing Diversity Collapse in Reasoning*](https://arxiv.org/abs/2501.12948) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
+| **Decoupling divergence from convergence boosts creativity ~1.6×** | Nguyen & Singla (MPI-SWS, 2025), [*CreativeDC*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`) | Splitting open-ended divergent drafting from strict convergent verification yields **~1.6× more distinct high-utility creative outputs** than single-pass constrained generation. |
+| **Overthinking hurts agentic tasks (~3× paralysis)** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
+| **Same-thread self-correction fails without external verification** | Huang et al. (DeepMind, ICLR 2024), [*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al. (TACL 2024), [*Critical Survey*](https://arxiv.org/abs/2406.01297) | Justifies ThinkShift's **zero-leak context-isolated Lead Reviewer** backed by explicit `ChecklistRule` and `global_invariants`. |
 
 ---
 
@@ -118,6 +132,7 @@ stages:
   - id: beat_sheet
     role: Story Architect
     effort: low
+    mode: divergent            # preserves broad, non-cliché ideation
     prompt: "Break the premise into 4 tight dramatic beats."
     output_schema:
       title: str

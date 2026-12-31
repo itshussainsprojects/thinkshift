@@ -35,6 +35,9 @@ def test_global_invariants_propagate_to_stages_review_and_patches() -> None:
     for req in provider.requests:
         assert "Global Invariants" in req.user_prompt
         assert "drenched yellow raincoat" in req.user_prompt
+    # Verify divergent cognitive framing on beat_sheet ideation stage
+    beat_req = next(r for r in provider.requests if r.stage_id == "beat_sheet")
+    assert "Cognitive mode: DIVERGENT" in beat_req.system_prompt
 
 
 def test_async_parallel_dag_waves_and_parallel_item_patches() -> None:

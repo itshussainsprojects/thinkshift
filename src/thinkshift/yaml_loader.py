@@ -154,6 +154,7 @@ def load_pipeline_yaml(
                 prompt=str(item["prompt"]),
                 output_schema=output_cls,
                 effort=Effort(str(item.get("effort", "medium")).lower()),
+                mode=str(item.get("mode", "balanced")).lower(),  # type: ignore[arg-type]
                 model=item.get("model"),
                 depends_on=[str(d) for d in (item.get("depends_on") or [])],
                 item_field=item.get("item_field"),

@@ -81,6 +81,7 @@ def build_storyboard_pipeline() -> Pipeline:
                 id="beat_sheet",
                 role="Story Architect",
                 effort=Effort.LOW,
+                mode="divergent",
                 prompt=(
                     "Break the film premise into 4 tight dramatic beats establishing setting, "
                     "wardrobe/props continuity anchors, rising crisis, and emotional payoff."
