@@ -28,7 +28,7 @@
 
 **Diverge Low, Converge High.** Running maximum reasoning effort on every stage doesn't just waste money and latency—recent research shows it actively **collapses creative diversity into a rigid "reasoning monoculture"** and triggers agentic overthinking. ThinkShift lets creative & ideation stages run at **low/medium effort (`mode: divergent`)** to preserve bold, non-cliché exploration, gates output behind a **context-isolated high-effort Lead Reviewer**, enforces **`global_invariants`**, and **surgically patches only rejected items in parallel at an escalated effort tier**—leaving the creative gems untouched.
 
-👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (8 Papers)](./docs/research.md)**
+👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (9 Papers)](./docs/research.md)**
 
 ---
 
@@ -90,12 +90,12 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 ThinkShift's architecture is grounded in recent empirical and theoretical findings on reasoning models, creativity, and self-correction (full breakdown in [`docs/research.md`](./docs/research.md)):
 
-| Finding | Verified Paper | Takeaway for ThinkShift |
+| Finding | Paper (title/authors/link checked; findings as reported by the authors) | Takeaway for ThinkShift |
 | --- | --- | --- |
 | **Correctness-driven reasoning causes diversity collapse** | Luyten & van der Schaar (Cambridge, 2026), [*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747) (`arXiv:2601.00747`) | Proves the *Diversity Decay Theorem*: RL/reasoning loops slash semantic entropy into a **"reasoning monoculture"**. Keep ideation stages at `LOW` effort (`mode: divergent`). |
-| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, 2025), [*Assessing Diversity Collapse in Reasoning*](https://arxiv.org/abs/2501.12948) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
-| **Decoupling divergence from convergence boosts creativity ~1.6×** | Nguyen & Singla (MPI-SWS, 2025), [*CreativeDC*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`) | Splitting open-ended divergent drafting from strict convergent verification yields **~1.6× more distinct high-utility creative outputs** than single-pass constrained generation. |
-| **Overthinking hurts agentic tasks (~3× paralysis)** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
+| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, ICLR 2025 SSI-FM workshop), [*Assessing Diversity Collapse in Reasoning*](https://openreview.net/forum?id=AMiKsHLjQh) (OpenReview) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
+| **Decoupling divergence from convergence boosts diversity ~1.6× (educational task generation)** | Nguyen, Tschiatschek & Singla (MPI-SWS / Univ. of Vienna, 2025), [*Enhancing Diversity of LLM-Generated Educational Tasks*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`; method: CreativeDC) | In Python programming educational-task generation, splitting divergent exploration from convergent constraint satisfaction yields **~1.6× more distinct high-utility tasks** than baselines. Evidence is from that domain; not a general claim about all creative output. |
+| **Overthinking hurts agentic tasks** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
 | **Same-thread self-correction fails without external verification** | Huang et al. (DeepMind, ICLR 2024), [*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al. (TACL 2024), [*Critical Survey*](https://arxiv.org/abs/2406.01297) | Justifies ThinkShift's **zero-leak context-isolated Lead Reviewer** backed by explicit `ChecklistRule` and `global_invariants`. |
 
 ---

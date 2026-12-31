@@ -28,7 +28,7 @@
 
 **低强度发散，高强度收敛（Diverge Low, Converge High）。** 每个阶段都跑最高推理强度，不只是浪费钱和延迟——近期研究表明，它还会把创意多样性压塌成僵硬的“推理单一文化”（reasoning monoculture），并触发 agent 过度思考。ThinkShift 让创意与构思阶段跑**低/中强度（`mode: divergent`）**，保留大胆、非套路的探索；产出经**上下文隔离的高强度主审（Lead Reviewer）**把关，强制执行 **`global_invariants`（全局不变量）**，只对被拒绝的条目**并行外科式修补并升级强度**——好的创意部分原样保留。
 
-👉 **[在线交互 Trace 与 Diff 演示（零安装）](https://zh683.github.io/thinkshift)** · **[研究基础（8 篇论文）](./docs/research.md)**
+👉 **[在线交互 Trace 与 Diff 演示（零安装）](https://zh683.github.io/thinkshift)** · **[研究基础（9 篇论文）](./docs/research.md)**
 
 ---
 
@@ -90,12 +90,12 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 ThinkShift 的架构建立在近期关于推理模型、创意与自纠错的实证与理论发现之上（完整拆解见 [`docs/research.md`](./docs/research.md)）：
 
-| 发现 | 已核实论文 | 对 ThinkShift 的启示 |
+| 发现 | 论文（标题/作者/链接已核对；结论为作者自述） | 对 ThinkShift 的启示 |
 | --- | --- | --- |
 | **以正确为导向的推理导致多样性塌缩** | Luyten & van der Schaar（Cambridge, 2026），[*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747)（`arXiv:2601.00747`） | 证明了 *Diversity Decay Theorem*：RL/推理循环把语义熵压成 **“推理单一文化”**。构思阶段保持 `LOW` 强度（`mode: divergent`）。 |
-| **推理收窄多路径探索（`Pass@k`）** | Dang, Baek, Kolter & Raghunathan（CMU, 2025），[*Assessing Diversity Collapse in Reasoning*](https://arxiv.org/abs/2501.12948) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | 高推理后训练提升单路径收敛，同时压塌其他创意轨迹。 |
-| **发散与收敛解耦，创意提升约 1.6×** | Nguyen & Singla（MPI-SWS, 2025），[*CreativeDC*](https://arxiv.org/abs/2512.23601)（`arXiv:2512.23601`） | 把开放式发散起草与严格收敛验证分开，产出**约 1.6× 更多**有区分度、高效用的创意结果。 |
-| **过度思考损害 agent 任务（约 3× 瘫痪）** | Cuadron, Li, Gonzalez et al.（UC Berkeley / ETH / CMU, 2025），[*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al.（ICML 2025），[*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | 抑制 agent 工作流中的不必要推理，任务表现提升**约 30%**，算力降低 **43%**。 |
+| **推理收窄多路径探索（`Pass@k`）** | Dang, Baek, Kolter & Raghunathan（CMU, ICLR 2025 SSI-FM workshop），[*Assessing Diversity Collapse in Reasoning*](https://openreview.net/forum?id=AMiKsHLjQh)（OpenReview） · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | 高推理后训练提升单路径收敛，同时压塌其他创意轨迹。 |
+| **发散与收敛解耦，多样性提升约 1.6×（教育任务生成领域）** | Nguyen, Tschiatschek & Singla（MPI-SWS / 维也纳大学, 2025），[*Enhancing Diversity of LLM-Generated Educational Tasks*](https://arxiv.org/abs/2512.23601)（`arXiv:2512.23601`；方法名 CreativeDC） | 在 Python 编程教育任务生成中，把发散探索与收敛约束满足分开，产出**约 1.6× 更多**有区分度、高效用的任务。证据来自该领域，不泛化为对所有创意产出的宣称。 |
+| **过度思考损害 agent 任务** | Cuadron, Li, Gonzalez et al.（UC Berkeley / ETH / CMU, 2025），[*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al.（ICML 2025），[*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | 抑制 agent 工作流中的不必要推理，任务表现提升**约 30%**，算力降低 **43%**。 |
 | **无外部验证时同线程自纠错失效** | Huang et al.（DeepMind, ICLR 2024），[*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al.（TACL 2024），[*Critical Survey*](https://arxiv.org/abs/2406.01297) | 支撑 ThinkShift 的**零泄漏上下文隔离主审**，并以显式 `ChecklistRule` 与 `global_invariants` 为据。 |
 
 ---
