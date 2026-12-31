@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-    <img alt="ThinkShift — 按 agent 阶段切换思考强度，只在主审拒绝时才升级。" src="./assets/banner-dark.svg" width="100%" />
+    <img alt="ThinkShift — 低强度发散创造、高强度隔离收敛审查的多 Agent 编排引擎。" src="./assets/banner-dark.svg" width="100%" />
   </picture>
 </p>
 
@@ -105,7 +105,7 @@ ThinkShift 的架构建立在近期关于推理模型、创意与自纠错的实
 
 ```mermaid
 flowchart LR
-    S1["1. 节拍表<br/>effort: LOW"] --> S2["2. 剧本<br/>effort: MEDIUM"]
+    S1["1. 节拍表<br/>LOW · mode: divergent"] --> S2["2. 剧本<br/>effort: MEDIUM"]
     S2 --> S3["3. 分镜（6 镜头）<br/>effort: MEDIUM"]
     S3 -->|"契约 + 全局不变量 + JSON<br/>（零作者聊天历史）"| R["4. 主审<br/>effort: HIGH（隔离）"]
     R -->|"APPROVED"| DONE["已验证产物<br/>+ 成本/节省瀑布"]
@@ -116,7 +116,8 @@ flowchart LR
 1. **跨 provider 统一思考强度** — 一次声明 `none | low | medium | high | max`，通用于 Gemini、OpenAI、Anthropic、DeepSeek、Ollama 与 OpenRouter。
 2. **零泄漏主审门 + 全局不变量** — `ProviderRequest` 在结构上**不携带**作者与评审之间的聊天历史。可选的 `global_invariants` 贯穿每个阶段、评审与局部修补，修第 `k` 项不会破坏全局规则。
 3. **异步 DAG 波次 + 并行外科式条目返工** — `await pipeline.arun(..., parallel_patches=True)` 并发运行独立 DAG 分支，并把被拒的 `item_field` 条目按下一升级档（`escalate_to: [high, max]`）并行分发，未动条目逐字保留。
-4. **零 Python 独立 YAML 与 stdio MCP 服务器** — 直接在 YAML 里声明内联 schema（`thinkshift run pipeline.yaml --task "..."`），或把 ThinkShift 作为隔离 MCP 评审门接进 Claude Code / Cursor / Codex（`thinkshift mcp`）。
+4. **零 Python 独立 YAML、安全加固 MCP 服务器与免 Key Antigravity 插件** — 直接运行内置 YAML 示例（`thinkshift run --example storyboard`）、接入安全加固的 stdio MCP 评审门（`thinkshift mcp`），或在 Antigravity 中开箱零 API Key 运行原生子代理闭环。
+5. **生产级重试与并发弹性层（`thinkshift.resilience`）** — 内置 `RetryPolicy`（结构化校验反馈重试 + 累计用量记账 + 指数退避 + 异步超时）、`Pipeline(max_concurrency=...)` 并发限流，以及 `context_window` 内相邻修补分组，避免并发脏读。
 
 ---
 
@@ -291,6 +292,9 @@ uv run pytest
 - [x] 跨阶段、评审与局部返工的全局不变量锚点（`v0.2.0`）
 - [x] 零 Python 内联 YAML schema（`thinkshift run`）与本地 Ollama / DeepSeek preset（`v0.2.0`）
 - [x] 暴露隔离主审门的 stdio MCP 服务器（`v0.2.0`）
+- [x] 原生 Codex CLI 与 Google Antigravity 适配器及 `thinkshift setup`（`v0.2.1`）
+- [x] 阶段认知模式（`divergent | balanced | convergent`）、9 篇论文研究基础与中英双语文档（`v0.2.2`）
+- [x] 免 Key Antigravity 自动发现工作区插件（`--skill-only` / `--local --install`）、安全加固 MCP 评审门与 `RetryPolicy` / 并发弹性层（`v0.2.2`）
 - [ ] 发布多模型真实世界 benchmark 包（Gemini / OpenAI / Anthropic / DeepSeek / Ollama）
 - [ ] 跨 prompt/模型版本的 trace 回放与回归 diff
 

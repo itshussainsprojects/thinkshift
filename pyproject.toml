@@ -48,11 +48,11 @@ dependencies = [
 [project.optional-dependencies]
 gemini = ["google-genai>=3.8.0"]
 openai = ["openai>=1.60.0"]
-anthropic = ["anthropic>=0.45.0"]
+anthropic = ["anthropic>=2.10.0"]
 all = [
   "google-genai>=3.8.0",
   "openai>=1.60.0",
-  "anthropic>=0.45.0",
+  "anthropic>=2.10.0",
 ]
 dev = [
   "mypy>=1.11.0",
@@ -72,6 +72,13 @@ Issues = "https://github.com/zh683/thinkshift/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/thinkshift"]
+
+[tool.hatch.build]
+artifacts = ["src/thinkshift/examples/*.yaml"]
+
+[tool.hatch.build.targets.wheel.force-include]
+".agents/plugins/thinkshift/plugin.json" = "thinkshift/assets/plugin.json"
+".agents/plugins/thinkshift/skills/thinkshift/SKILL.md" = "thinkshift/assets/SKILL.md"
 
 [tool.ruff]
 line-length = 100

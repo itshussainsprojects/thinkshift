@@ -20,13 +20,16 @@
   <img alt="Pydantic v2" src="https://img.shields.io/badge/Pydantic-v2-18181b?style=flat-square&amp;logo=pydantic&amp;logoColor=fafafa" />
   <img alt="mypy strict" src="https://img.shields.io/badge/mypy-strict-18181b?style=flat-square" />
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-fafafa?style=flat-square&amp;labelColor=18181b" />
+  <a href="https://www.tensorblock.co/mcp/servers/github-zh683-thinkshift-6be200a2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-zh683-thinkshift-6be200a2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
+
+<p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
 **ThinkShift** is a lightweight Python runtime, CLI, and MCP review-gate server for **dual-process, tiered thinking-effort multi-agent orchestration** — with only 3 core dependencies (`pydantic`, `pyyaml`, `rich`).
 
 **Diverge Low, Converge High.** Running maximum reasoning effort on every stage doesn't just waste money and latency—recent research shows it actively **collapses creative diversity into a rigid "reasoning monoculture"** and triggers agentic overthinking. ThinkShift lets creative & ideation stages run at **low/medium effort (`mode: divergent`)** to preserve bold, non-cliché exploration, gates output behind a **context-isolated high-effort Lead Reviewer**, enforces **`global_invariants`**, and **surgically patches only rejected items in parallel at an escalated effort tier**—leaving the creative gems untouched.
 
-👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (8 Papers)](./docs/research.md)**
+👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (9 Papers)](./docs/research.md)**
 
 ---
 
@@ -38,8 +41,8 @@ Run directly from GitHub via [`uvx`](https://docs.astral.sh/uv/) — no clone, n
 # 1. Watch the flagship short-film storyboard pipeline (LOW -> MED -> HIGH isolated review -> parallel MED->HIGH patch)
 uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
 
-# 2. Run a standalone YAML pipeline with inline schemas (zero Python code required)
-uvx --from git+https://github.com/zh683/thinkshift thinkshift run examples/short_film_storyboard/standalone.yaml --task "Harbor blackout rescue" --async
+# 2. Run the built-in standalone YAML example (zero Python code, no clone required)
+uvx --from git+https://github.com/zh683/thinkshift thinkshift run --example storyboard --task "Harbor blackout rescue" --async
 
 # 3. Benchmark all-low vs all-high vs thinkshift on the same isolated judge
 uvx --from git+https://github.com/zh683/thinkshift thinkshift bench storyboard
@@ -55,7 +58,7 @@ Run with live cloud or local models:
 # Google Gemini (Interactions API thinking_level)
 GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider gemini --async
 
-# DeepSeek (LOW/MED -> deepseek-chat, HIGH/MAX -> deepseek-reasoner)
+# DeepSeek (NONE/LOW/MED -> deepseek-flash, HIGH/MAX -> deepseek-v4-pro)
 DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider deepseek --async
 
 # Local Ollama (zero API cost: qwen3:8b -> deepseek-r1:14b)
@@ -68,7 +71,7 @@ Or install into your Python project:
 pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git"             # core runtime + CLI + MCP server + mock
 pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git"     # Google Gemini (google-genai)
 pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"     # OpenAI / DeepSeek / Ollama / OpenRouter
-pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude extended thinking
+pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude adaptive thinking + effort
 ```
 
 ---
@@ -88,12 +91,12 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 ThinkShift's architecture is grounded in recent empirical and theoretical findings on reasoning models, creativity, and self-correction (full breakdown in [`docs/research.md`](./docs/research.md)):
 
-| Finding | Verified Paper | Takeaway for ThinkShift |
+| Finding | Paper (title/authors/link checked; findings as reported by the authors) | Takeaway for ThinkShift |
 | --- | --- | --- |
 | **Correctness-driven reasoning causes diversity collapse** | Luyten & van der Schaar (Cambridge, 2026), [*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747) (`arXiv:2601.00747`) | Proves the *Diversity Decay Theorem*: RL/reasoning loops slash semantic entropy into a **"reasoning monoculture"**. Keep ideation stages at `LOW` effort (`mode: divergent`). |
-| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, 2025), [*Assessing Diversity Collapse in Reasoning*](https://arxiv.org/abs/2501.12948) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
-| **Decoupling divergence from convergence boosts creativity ~1.6×** | Nguyen & Singla (MPI-SWS, 2025), [*CreativeDC*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`) | Splitting open-ended divergent drafting from strict convergent verification yields **~1.6× more distinct high-utility creative outputs** than single-pass constrained generation. |
-| **Overthinking hurts agentic tasks (~3× paralysis)** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
+| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, ICLR 2025 SSI-FM workshop), [*Assessing Diversity Collapse in Reasoning*](https://openreview.net/forum?id=AMiKsHLjQh) (OpenReview) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
+| **Decoupling divergence from convergence boosts diversity ~1.6× (educational task generation)** | Nguyen, Tschiatschek & Singla (MPI-SWS / Univ. of Vienna, 2025), [*Enhancing Diversity of LLM-Generated Educational Tasks*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`; method: CreativeDC) | In Python programming educational-task generation, splitting divergent exploration from convergent constraint satisfaction yields **~1.6× more distinct high-utility tasks** than baselines. Evidence is from that domain; not a general claim about all creative output. |
+| **Overthinking hurts agentic tasks** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
 | **Same-thread self-correction fails without external verification** | Huang et al. (DeepMind, ICLR 2024), [*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al. (TACL 2024), [*Critical Survey*](https://arxiv.org/abs/2406.01297) | Justifies ThinkShift's **zero-leak context-isolated Lead Reviewer** backed by explicit `ChecklistRule` and `global_invariants`. |
 
 ---
@@ -113,7 +116,8 @@ flowchart LR
 1. **Unified Thinking Effort Across Providers** — Declare `none | low | medium | high | max` once across Gemini, OpenAI, Anthropic, DeepSeek, Ollama, and OpenRouter.
 2. **Zero-Leak Lead Reviewer Gate + Global Invariants** — `ProviderRequest` structurally carries **no conversation history** between author and reviewer. Optional `global_invariants` propagate into every stage, review, and local patch so fixing item `k` never breaks global rules.
 3. **Async DAG Waves + Parallel Surgical Item Rework** — `await pipeline.arun(..., parallel_patches=True)` runs independent DAG branches concurrently and fans out rejected `item_field` items in parallel at the next escalated tier (`escalate_to: [high, max]`), preserving untouched items verbatim.
-4. **Zero-Python Standalone YAML & Stdio MCP Server** — Define inline schemas right in YAML (`thinkshift run pipeline.yaml --task "..."`), or attach ThinkShift directly to Claude Code / Cursor / Codex as an isolated MCP review-gate server (`thinkshift mcp`).
+4. **Zero-Python Standalone YAML, Hardened MCP Server & Zero-Key Antigravity Plugin** — Run inline YAML schemas (`thinkshift run --example storyboard`), attach ThinkShift as a hardened stdio MCP review gate (`thinkshift mcp`), or open the repo directly in Antigravity with zero API keys via native subagents.
+5. **Production Resilience & Concurrency Layer (`thinkshift.resilience`)** — Built-in `RetryPolicy` with structured-output validation-feedback retries, cumulative billable usage accounting, exponential backoff, async timeouts, `Pipeline(max_concurrency=...)`, and adjacent patch grouping within `context_window`.
 
 ---
 
@@ -168,10 +172,11 @@ review:
       description: "Props, wardrobe, lighting, and time-of-day stay consistent."
 ```
 
-Run it directly from the terminal or in Python (`await pipeline.arun(...)` / `pipeline.run(...)`):
+Run the built-in copy from anywhere (no clone required), your own YAML file, or from Python (`await pipeline.arun(...)` / `pipeline.run(...)`):
 
 ```bash
-thinkshift run examples/short_film_storyboard/standalone.yaml --task "Harbor blackout rescue" --async
+thinkshift run --example storyboard --task "Harbor blackout rescue" --async
+thinkshift run path/to/your-pipeline.yaml --task "Harbor blackout rescue" --async
 ```
 
 ---
@@ -189,12 +194,13 @@ thinkshift demo storyboard --provider codex --async
 GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
 ```
 
-### 2. Attach ThinkShift inside Codex CLI & Antigravity (Skill + MCP Review Gate)
-- **Portable Skill**: [`.agents/skills/thinkshift/SKILL.md`](./.agents/skills/thinkshift/SKILL.md) (auto-discovered by Antigravity workspaces; installable into `~/.codex/skills/thinkshift/SKILL.md` for Codex).
-- **One-command config generator**:
+### 2. Attach ThinkShift inside Antigravity & Codex CLI (Zero-Key Subagent Plugin + Optional MCP Gate)
+- **Antigravity Workspace Plugin (Auto-Discovered, Zero API Keys Required)**: [`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) bundles `plugin.json`, `skills/thinkshift/SKILL.md`, and `mcp_config.json`. Opening the repo in Antigravity works **immediately without any API key** by running ThinkShift's isolated `pro` Lead Reviewer & surgical patch loop via Antigravity's native subagents (and seamlessly uses MCP when a provider key or Ollama is configured).
+- **One-command global install / setup CLI**:
   ```bash
-  thinkshift setup codex --provider openai        # codex mcp add + ~/.codex/config.toml
-  thinkshift setup antigravity --provider gemini  # ~/.gemini/config/mcp_config.json
+  thinkshift setup antigravity --install --skill-only               # zero-key native subagent plugin (no API key)
+  thinkshift setup antigravity --provider gemini --local --install  # full plugin + local MCP server
+  thinkshift setup codex --provider openai                          # codex mcp add + ~/.codex/config.toml
   ```
 - Full guides & drop-in config files: [`integrations/codex/`](./integrations/codex/) · [`integrations/antigravity/`](./integrations/antigravity/)
 
@@ -204,8 +210,10 @@ GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
 
 ThinkShift ships with a zero-dependency stdio MCP server (`thinkshift mcp`) exposing three tools:
 - `isolated_lead_review` — black-box lead-model review with zero author chat history
-- `run_yaml_pipeline` — execute any standalone YAML pipeline end-to-end
+- `run_yaml_pipeline` — execute a standalone YAML pipeline end-to-end from inline YAML text
 - `list_effort_tiers` — inspect cross-provider effort mappings
+
+The MCP server defaults to a real provider (`--provider gemini`) so the review gate never silently approves with scripted mock verdicts; `--provider mock` is for local demos only and its verdicts are flagged `"mock": true` with a warning. `run_yaml_pipeline` accepts inline YAML only — local file paths are rejected unless the server operator sets `THINKSHIFT_MCP_YAML_ROOT` to an allowlist directory containing the pipeline file.
 
 Add to your MCP config (e.g. Claude Code / Cursor):
 
@@ -231,13 +239,15 @@ Add to your MCP config (e.g. Claude Code / Cursor):
 
 ## Cross-Provider Effort Mapping
 
-| ThinkShift `Effort` | Gemini (`thinking_level`) | Antigravity Agent (`agent_config.model`) | Codex CLI (`model_reasoning_effort`) | OpenAI (`reasoning_effort`) | Anthropic (`budget_tokens`) | DeepSeek / Ollama |
+| ThinkShift `Effort` | Gemini model (`thinking_level`) | Antigravity Agent (`agent_config.model`) | Codex CLI model (`model_reasoning_effort`) | OpenAI model (`reasoning_effort`) | Anthropic model (`thinking` / `output_config.effort`) | DeepSeek model (thinking / `reasoning_effort`) / Ollama |
 | --- | --- | --- | --- | --- | --- | --- |
-| `none` | `minimal` | `gemini-3.5-flash-lite` | `minimal` | off | `0` (off) | `deepseek-chat` / `qwen3:8b` |
-| `low` | `low` | `gemini-3.5-flash-lite` | `low` | `low` | `1,024` | `deepseek-chat` / `qwen3:8b` |
-| `medium` | `medium` | `gemini-4-hydrogen` | `medium` | `medium` | `4,096` | `deepseek-chat` / `qwen3:8b` |
-| `high` | `high` | `gemini-4-neon` | `high` | `high` | `12,000` | `deepseek-reasoner` / `deepseek-r1:14b` |
-| `max` | `xhigh` | `gemini-4-carbon` | `xhigh` | `high` | `24,000` | `deepseek-reasoner` / `deepseek-r1:14b` |
+| `none` | `gemini-3.5-flash-lite` (`minimal`) | `gemini-3.5-flash-lite` | `gpt-6.1-terra` (`none`) | `gpt-6.1-terra` (`none`) | `claude-haiku-5-5` (`disabled` / `low`) | `deepseek-flash` (`disabled`) / `qwen3:8b` |
+| `low` | `gemini-helium` (`low`) | `gemini-3.5-flash-lite` | `gpt-6.1-terra` (`low`) | `gpt-6.1-terra` (`low`) | `claude-haiku-5-5` (`adaptive` / `low`) | `deepseek-flash` (`low`) / `qwen3:8b` |
+| `medium` | `gemini-helium` (`medium`) | `gemini-4-hydrogen` | `gpt-6.1-terra` (`medium`) | `gpt-6.1-terra` (`medium`) | `claude-sonnet-5-6` (`adaptive` / `medium`) | `deepseek-flash` (`high`) / `qwen3:8b` |
+| `high` | `gemini-4-neon` (`high`) | `gemini-4-neon` | `gpt-6.2-sol` (`high`) | `gpt-6.2-sol` (`high`) | `claude-sonnet-5-6` (`adaptive` / `high`) | `deepseek-v4-pro` (`high`) / `deepseek-r1:14b` |
+| `max` | `gemini-4-carbon` (`high`, capped) | `gemini-4-carbon` | `gpt-6.2-sol` (`xhigh`) | `gpt-6.2-sol` (`xhigh`) | `claude-opus-5-6` (`adaptive` / `max`) | `deepseek-v4-pro` (`max`) / `deepseek-r1:14b` |
+
+Notes: `gemini-4-carbon` supports only `low`/`medium`/`high`, so MAX clamps `xhigh` to `high` instead of failing with HTTP 400 (levels are clamped per model, including user overrides). `gpt-6.2-sol` rejects `reasoning_effort=none`, so `none`/`low`/`medium` run on `gpt-6.1-terra`, which accepts `none` explicitly (omitting the parameter would default to `medium`). DeepSeek thinking mode has only `low`/`high`/`max`, so `medium` sends `high` on `deepseek-flash` and `high` escalates the model to `deepseek-v4-pro`.
 
 All providers accept either a single model override (`--model ...`) or a per-effort routing map (`model_by_effort={...}`).
 
@@ -248,6 +258,7 @@ All providers accept either a single model override (`--model ...`) or a per-eff
 ```bash
 thinkshift list                                                       # Show demos & cross-provider effort mappings
 thinkshift demo storyboard --async                                    # Instant zero-key waterfall + surgical patch diff
+thinkshift run --example storyboard --task "..." --async            # Run the built-in YAML example (no clone needed)
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # Run your own standalone YAML & export HTML report
 thinkshift bench storyboard --md-out bench.md                         # Compare all-low vs all-high vs thinkshift
 thinkshift mcp --provider gemini                                      # Start stdio MCP review-gate server
@@ -256,7 +267,7 @@ thinkshift setup codex / antigravity                                  # Print co
 
 ### Sample Benchmark Output (`thinkshift bench storyboard`)
 
-> Generated by the built-in deterministic zero-key `MockProvider` to verify the harness and telemetry pipeline. Pass `--provider gemini|openai|anthropic|deepseek|ollama` to benchmark live models, or [propose a real-world benchmark workload](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml).
+> ⚠️ **Mock self-check, not a real-model result.** The table below is generated by the built-in deterministic zero-key `MockProvider` purely to verify the harness and telemetry pipeline end to end. The scores, latencies, and costs (including the `-40%` figure) come from scripted mock behavior — they do **not** measure real model quality or real savings, and should not be quoted as benchmark results. Pass `--provider gemini|openai|anthropic|deepseek|ollama` to benchmark live models, or [propose a real-world benchmark workload](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml). A published multi-model real-world benchmark pack is on the roadmap.
 
 | Strategy | QA Gate | Score | Blockers | Reworks | Tokens (Thought) | Latency | Cost | vs All-High |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -281,8 +292,9 @@ uv run pytest
 - [x] Global invariant anchors across stages, review, and local rework (`v0.2.0`)
 - [x] Zero-Python inline YAML schemas (`thinkshift run`) & local Ollama / DeepSeek presets (`v0.2.0`)
 - [x] Stdio MCP server exposing isolated lead-reviewer gates (`v0.2.0`)
-- [x] Native OpenAI Codex CLI & Google Antigravity adapters, portable skill, and `thinkshift setup` (`v0.2.1`)
-- [x] First-class stage cognitive modes (`divergent | balanced | convergent`) & 8-paper research foundations (`v0.2.2`)
+- [x] Native Codex CLI & Google Antigravity adapters + `thinkshift setup` (`v0.2.1`)
+- [x] Stage cognitive modes (`divergent | balanced | convergent`), 9-paper research foundations & bilingual EN/ZH docs (`v0.2.2`)
+- [x] Zero-Key Antigravity workspace plugin (`--skill-only` / `--local --install`), hardened MCP review-gate safety, `RetryPolicy` & concurrency resilience layer (`v0.2.2`)
 - [ ] Published multi-model real-world benchmark pack (Gemini / OpenAI / Anthropic / DeepSeek / Ollama)
 - [ ] Trace replay & regression diffing across prompt/model revisions
 
