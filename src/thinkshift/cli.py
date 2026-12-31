@@ -7,6 +7,7 @@ import asyncio
 import json
 import sys
 from collections.abc import Sequence
+from importlib import resources
 from pathlib import Path
 
 from rich import box
@@ -171,13 +172,32 @@ def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
     return 0
 
 
+BUILTIN_EXAMPLES = {"storyboard": "examples/storyboard.yaml"}
+
+
 def _cmd_run(args: argparse.Namespace, console: Console) -> int:
-    yaml_path = Path(args.pipeline_yaml)
-    if not yaml_path.exists():
-        console.print(f"[bold red]Error:[/bold red] Pipeline file not found: {yaml_path}")
+    if args.example and args.pipeline_yaml:
+        console.print("[bold red]Error:[/bold red] Pass either a pipeline YAML path or --example, not both.")
+        return 1
+    if args.example:
+        yaml_text = (
+            resources.files("thinkshift")
+            .joinpath(BUILTIN_EXAMPLES[args.example])
+            .read_text(encoding="utf-8")
+        )
+        pipeline = load_pipeline_yaml(yaml_text)
+    elif args.pipeline_yaml:
+        yaml_path = Path(args.pipeline_yaml)
+        if not yaml_path.exists():
+            console.print(f"[bold red]Error:[/bold red] Pipeline file not found: {yaml_path}")
+            return 1
+        pipeline = load_pipeline_yaml(yaml_path)
+    else:
+        console.print(
+            "[bold red]Error:[/bold red] Pass a pipeline YAML path or --example storyboard."
+        )
         return 1
     provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
-    pipeline = load_pipeline_yaml(yaml_path)
 
     if args.async_mode:
         result = asyncio.run(pipeline.arun(args.task, provider=provider, parallel_patches=True))
@@ -319,7 +339,18 @@ def build_parser() -> argparse.ArgumentParser:
         "run",
         help="Execute any standalone declarative YAML pipeline (zero Python boilerplate required).",
     )
-    run_p.add_argument("pipeline_yaml", help="Path to a YAML pipeline with inline output schemas.")
+    run_p.add_argument(
+        "pipeline_yaml",
+        nargs="?",
+        default=None,
+        help="Path to a YAML pipeline with inline output schemas.",
+    )
+    run_p.add_argument(
+        "--example",
+        choices=sorted(BUILTIN_EXAMPLES),
+        default=None,
+        help="Run a built-in example pipeline shipped with the package (no clone needed).",
+    )
     run_p.add_argument("--task", required=True, help="Task prompt to run through the pipeline.")
     _add_provider_flags(run_p, default_provider="mock")
     run_p.add_argument(

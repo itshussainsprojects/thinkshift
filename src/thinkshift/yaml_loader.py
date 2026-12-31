@@ -107,7 +107,12 @@ def load_pipeline_yaml(
     - a string name resolved against `schemas` (or top-level `schemas:` block in YAML), or
     - an inline YAML field mapping (zero Python boilerplate required).
     """
-    raw_text = Path(source).read_text(encoding="utf-8") if Path(source).exists() else str(source)
+    if isinstance(source, Path):
+        raw_text = source.read_text(encoding="utf-8")
+    elif "\n" not in source and Path(source).exists():
+        raw_text = Path(source).read_text(encoding="utf-8")
+    else:
+        raw_text = source
     data = yaml.safe_load(raw_text)
     if not isinstance(data, dict):
         raise ValueError("Pipeline YAML root must be a mapping.")
