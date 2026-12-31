@@ -12,7 +12,12 @@ from pydantic import BaseModel
 
 from thinkshift.contracts import UsageStats
 from thinkshift.effort import Effort
-from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.providers.base import (
+    ModelProvider,
+    ProviderRequest,
+    ProviderResponse,
+    parse_structured,
+)
 from thinkshift.telemetry import estimate_cost_usd
 
 T = TypeVar("T", bound=BaseModel)
@@ -117,7 +122,6 @@ class AntigravityProvider(ModelProvider):
 
         raw_text = (interaction.output_text or "").strip()
         clean_json = _FENCE_RE.sub("", raw_text).strip()
-        parsed = output_schema.model_validate_json(clean_json)
 
         raw_usage = getattr(interaction, "usage", None)
         input_tokens = int(getattr(raw_usage, "total_input_tokens", 0) or 0)
@@ -135,6 +139,9 @@ class AntigravityProvider(ModelProvider):
                 output_tokens=output_tokens,
                 thought_tokens=thought_tokens,
             ),
+        )
+        parsed = parse_structured(
+            output_schema, clean_json, model=f"antigravity:{model_id}", usage=usage
         )
         return ProviderResponse(
             data=parsed,

@@ -183,6 +183,11 @@ class StepRecord(BaseModel):
     detail: str = ""
     usage: UsageStats = Field(default_factory=UsageStats)
     verdict: ReviewVerdict | None = None
+    attempts: int = Field(
+        default=1,
+        ge=1,
+        description="Provider attempts behind this step (>1 means retries after invalid output or transient errors).",
+    )
 
 
 class RunResult(BaseModel):

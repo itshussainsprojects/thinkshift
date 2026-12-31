@@ -16,15 +16,19 @@ from thinkshift.contracts import (
 )
 from thinkshift.effort import Effort, EffortLadder
 from thinkshift.engine import Pipeline
+from thinkshift.providers.base import StructuredOutputError
+from thinkshift.resilience import NO_RETRY, RetryPolicy
 from thinkshift.yaml_loader import build_inline_model, load_pipeline_yaml
 
 __all__ = [
+    "NO_RETRY",
     "BenchmarkReport",
     "BenchmarkRow",
     "ChecklistRule",
     "Effort",
     "EffortLadder",
     "Pipeline",
+    "RetryPolicy",
     "ReviewIssue",
     "ReviewSeverity",
     "ReviewSpec",
@@ -33,6 +37,7 @@ __all__ = [
     "StageSpec",
     "StepRecord",
     "StrategyName",
+    "StructuredOutputError",
     "UsageStats",
     "build_inline_model",
     "load_pipeline_yaml",

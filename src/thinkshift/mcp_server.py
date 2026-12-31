@@ -19,6 +19,7 @@ from thinkshift.effort import (
 )
 from thinkshift.providers.base import ModelProvider, ProviderRequest
 from thinkshift.providers.gemini import DEFAULT_GEMINI_MODELS
+from thinkshift.resilience import call_structured
 from thinkshift.yaml_loader import MAX_YAML_BYTES, load_pipeline_yaml
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -171,7 +172,7 @@ def _run_isolated_review_tool(args: Mapping[str, Any], provider: ModelProvider) 
             "global_invariants": invariants,
         },
     )
-    resp = provider.generate_structured(req, ReviewVerdict)
+    resp = call_structured(provider, req, ReviewVerdict)
     is_mock = provider.name == "mock"
     verdict = resp.data.model_dump()
     verdict["mock"] = is_mock
