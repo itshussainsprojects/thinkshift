@@ -127,7 +127,8 @@ and `--json-out` runs omit the live indicator. Python callers can also pass
 `on_event=callback` to `Pipeline.run` or `Pipeline.arun`; each immutable
 `PipelineEvent` contains stage IDs and effort tiers, wave and round numbers,
 not task prompts or artifacts. The callback runs synchronously before the
-corresponding provider calls.
+corresponding provider calls, including downstream stages re-run after rework.
+An exception raised by the callback aborts the run.
 
 ## Zero-Python Standalone YAML (`thinkshift run`)
 
