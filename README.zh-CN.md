@@ -20,6 +20,7 @@
   <img alt="Pydantic v2" src="https://img.shields.io/badge/Pydantic-v2-18181b?style=flat-square&amp;logo=pydantic&amp;logoColor=fafafa" />
   <img alt="mypy strict" src="https://img.shields.io/badge/mypy-strict-18181b?style=flat-square" />
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-fafafa?style=flat-square&amp;labelColor=18181b" />
+  <a href="https://www.tensorblock.co/mcp/servers/github-zh683-thinkshift-6be200a2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-zh683-thinkshift-6be200a2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
