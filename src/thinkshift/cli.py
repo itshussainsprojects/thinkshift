@@ -7,7 +7,9 @@ import asyncio
 import json
 import sys
 from collections.abc import Sequence
+from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from rich import box
 from rich.console import Console
@@ -17,15 +19,18 @@ from rich.text import Text
 from thinkshift.contracts import RunResult
 from thinkshift.demos import DEMO_PRESETS
 from thinkshift.effort import (
-    ANTHROPIC_THINKING_BUDGET,
-    GEMINI_THINKING_LEVEL,
+    ANTHROPIC_EFFORT,
+    ANTHROPIC_THINKING_TYPE,
     OPENAI_REASONING_EFFORT,
     Effort,
+    gemini_thinking_level,
 )
 from thinkshift.engine import EventCallback, Pipeline, PipelineEvent
 from thinkshift.mcp_server import serve_stdio
 from thinkshift.providers import (
     AnthropicProvider,
+    AntigravityProvider,
+    CodexCLIProvider,
     GeminiProvider,
     MockProvider,
     ModelProvider,
@@ -34,6 +39,9 @@ from thinkshift.providers import (
     make_ollama_provider,
     make_openrouter_provider,
 )
+from thinkshift.providers.antigravity import DEFAULT_ANTIGRAVITY_MODELS
+from thinkshift.providers.codex_cli import CODEX_REASONING_EFFORT
+from thinkshift.providers.gemini import DEFAULT_GEMINI_MODELS
 from thinkshift.telemetry import (
     export_benchmark_markdown,
     export_run_html,
@@ -46,6 +54,8 @@ from thinkshift.yaml_loader import load_pipeline_yaml
 PROVIDER_CHOICES = [
     "mock",
     "gemini",
+    "antigravity",
+    "codex",
     "openai",
     "anthropic",
     "deepseek",
@@ -65,6 +75,10 @@ def _make_provider(
         return MockProvider()
     if lowered == "gemini":
         return GeminiProvider(model=model)
+    if lowered == "antigravity":
+        return AntigravityProvider(model=model)
+    if lowered == "codex":
+        return CodexCLIProvider(model=model)
     if lowered == "openai":
         return OpenAIProvider(model=model, base_url=base_url)
     if lowered == "anthropic":
@@ -90,16 +104,22 @@ def _cmd_list(console: Console) -> int:
     console.print(demo_table)
 
     tier_table = Table(title="Unified Thinking Effort Mapping", box=box.ROUNDED, header_style="bold")
-    tier_table.add_column("ThinkShift Effort", style="bold yellow")
-    tier_table.add_column("Gemini (thinking_level)")
-    tier_table.add_column("OpenAI / Compat")
-    tier_table.add_column("Anthropic (budget)")
-    tier_table.add_column("DeepSeek / Ollama")
+    tier_table.add_column("Effort", style="bold yellow")
+    tier_table.add_column("Gemini")
+    tier_table.add_column("Antigravity Agent")
+    tier_table.add_column("Codex CLI")
+    tier_table.add_column("OpenAI")
+    tier_table.add_column("Anthropic")
     for tier in Effort:
-        oa = OPENAI_REASONING_EFFORT[tier] or "off"
-        an = f"{ANTHROPIC_THINKING_BUDGET[tier]:,}" if ANTHROPIC_THINKING_BUDGET[tier] else "off"
-        ds = "reasoner / r1" if tier >= Effort.HIGH else "chat / qwen3"
-        tier_table.add_row(tier.value, GEMINI_THINKING_LEVEL[tier], oa, an, ds)
+        gemini_model = DEFAULT_GEMINI_MODELS[tier]
+        tier_table.add_row(
+            tier.value,
+            f"{gemini_model} ({gemini_thinking_level(gemini_model, tier)})",
+            DEFAULT_ANTIGRAVITY_MODELS[tier],
+            CODEX_REASONING_EFFORT[tier],
+            OPENAI_REASONING_EFFORT[tier],
+            f"{ANTHROPIC_THINKING_TYPE[tier]}/{ANTHROPIC_EFFORT[tier]}",
+        )
     console.print(tier_table)
     return 0
 
@@ -192,13 +212,32 @@ def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
     return 0
 
 
+BUILTIN_EXAMPLES = {"storyboard": "examples/storyboard.yaml"}
+
+
 def _cmd_run(args: argparse.Namespace, console: Console) -> int:
-    yaml_path = Path(args.pipeline_yaml)
-    if not yaml_path.exists():
-        console.print(f"[bold red]Error:[/bold red] Pipeline file not found: {yaml_path}")
+    if args.example and args.pipeline_yaml:
+        console.print("[bold red]Error:[/bold red] Pass either a pipeline YAML path or --example, not both.")
+        return 1
+    if args.example:
+        yaml_text = (
+            resources.files("thinkshift")
+            .joinpath(BUILTIN_EXAMPLES[args.example])
+            .read_text(encoding="utf-8")
+        )
+        pipeline = load_pipeline_yaml(yaml_text)
+    elif args.pipeline_yaml:
+        yaml_path = Path(args.pipeline_yaml)
+        if not yaml_path.exists():
+            console.print(f"[bold red]Error:[/bold red] Pipeline file not found: {yaml_path}")
+            return 1
+        pipeline = load_pipeline_yaml(yaml_path)
+    else:
+        console.print(
+            "[bold red]Error:[/bold red] Pass a pipeline YAML path or --example storyboard."
+        )
         return 1
     provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
-    pipeline = load_pipeline_yaml(yaml_path)
 
     result = _run_with_progress(
         pipeline,
@@ -239,6 +278,204 @@ def _cmd_bench(args: argparse.Namespace, console: Console) -> int:
 def _cmd_mcp(args: argparse.Namespace) -> int:
     provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
     return serve_stdio(provider)
+
+
+_PROVIDER_API_KEY_ENV: dict[str, str] = {
+    "gemini": "GEMINI_API_KEY",
+    "antigravity": "GEMINI_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+}
+
+
+def _load_plugin_asset(filename: str) -> str:
+    """Load plugin.json or SKILL.md from wheel assets or the repo's workspace plugin."""
+    try:
+        bundled = resources.files("thinkshift").joinpath("assets", filename)
+        if bundled.is_file():
+            return bundled.read_text(encoding="utf-8")
+    except (FileNotFoundError, ModuleNotFoundError):
+        pass
+
+    repo_plugin_dir = Path(__file__).resolve().parents[2] / ".agents" / "plugins" / "thinkshift"
+    rel = Path(filename) if filename == "plugin.json" else Path("skills") / "thinkshift" / filename
+    candidate = repo_plugin_dir / rel
+    if candidate.is_file():
+        return candidate.read_text(encoding="utf-8")
+
+    if filename == "plugin.json":
+        return json.dumps(
+            {
+                "name": "thinkshift",
+                "displayName": "ThinkShift",
+                "description": (
+                    "Tiered thinking-effort multi-agent orchestration and "
+                    "context-isolated lead-model review gates via MCP."
+                ),
+            },
+            indent=2,
+        ) + "\n"
+    return (
+        "---\n"
+        "name: thinkshift\n"
+        "description: Run ThinkShift isolated lead reviews and YAML pipelines via MCP.\n"
+        "---\n\n"
+        "# ThinkShift\n\n"
+        "Invoke `isolated_lead_review`, `run_yaml_pipeline`, or `list_effort_tiers` "
+        "from the connected `thinkshift` MCP server.\n"
+    )
+
+
+def _mcp_server_entry(
+    provider: str,
+    *,
+    local: bool = False,
+    model: str | None = None,
+    base_url: str | None = None,
+) -> dict[str, Any]:
+    extra = (
+        "gemini"
+        if provider in ("gemini", "antigravity")
+        else (
+            "anthropic"
+            if provider == "anthropic"
+            else ("openai" if provider in ("openai", "deepseek", "ollama", "openrouter") else "")
+        )
+    )
+    pkg_spec = (
+        f"thinkshift[{extra}] @ git+https://github.com/zh683/thinkshift.git"
+        if extra
+        else "git+https://github.com/zh683/thinkshift"
+    )
+    tail: list[str] = ["mcp", "--provider", provider]
+    if model:
+        tail.extend(["--model", model])
+    if base_url:
+        tail.extend(["--base-url", base_url])
+
+    if local:
+        return {
+            "command": sys.executable,
+            "args": ["-m", "thinkshift", *tail],
+        }
+    return {
+        "command": "uvx",
+        "args": ["--from", pkg_spec, "thinkshift", *tail],
+    }
+
+
+def _install_antigravity_plugin(
+    target_dir: Path,
+    mcp_entry: dict[str, Any] | None,
+) -> Path:
+    """Install a self-contained Antigravity plugin bundle (plugin.json + SKILL.md + optional mcp_config.json)."""
+    skill_dir = target_dir / "skills" / "thinkshift"
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "plugin.json").write_text(_load_plugin_asset("plugin.json"), encoding="utf-8")
+    (skill_dir / "SKILL.md").write_text(_load_plugin_asset("SKILL.md"), encoding="utf-8")
+    mcp_path = target_dir / "mcp_config.json"
+    if mcp_entry is not None:
+        mcp_path.write_text(
+            json.dumps({"mcpServers": {"thinkshift": mcp_entry}}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    elif mcp_path.exists():
+        mcp_path.unlink()
+    return target_dir
+
+
+def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
+    target = args.agent.lower()
+    provider = args.provider
+    local = bool(getattr(args, "local", False))
+    install = bool(getattr(args, "install", False))
+    skill_only = bool(getattr(args, "skill_only", False))
+    model = getattr(args, "model", None)
+    base_url = getattr(args, "base_url", None)
+
+    entry = _mcp_server_entry(provider, local=local, model=model, base_url=base_url)
+    env_var = _PROVIDER_API_KEY_ENV.get(provider)
+
+    if target == "codex":
+        if install:
+            console.print(
+                "[yellow]--install is currently supported for Antigravity plugins; "
+                "printing Codex setup commands instead.[/yellow]\n"
+            )
+        cmd_str = " ".join(
+            f'"{part}"' if " " in part else part for part in [entry["command"], *entry["args"]]
+        )
+        console.print("[bold]Codex CLI — Register ThinkShift MCP Review Gate[/bold]\n")
+        console.print(f"  codex mcp add thinkshift -- {cmd_str}\n")
+        console.print("[bold]Or add to ~/.codex/config.toml:[/bold]\n")
+        args_toml = ", ".join(json.dumps(a) for a in entry["args"])
+        console.print(
+            "[mcp_servers.thinkshift]\n"
+            f'command = {json.dumps(entry["command"])}\n'
+            f"args = [{args_toml}]\n"
+        )
+        console.print(
+            "[bold]Install Skill:[/bold] copy `.agents/plugins/thinkshift/skills/thinkshift/SKILL.md` "
+            "into `~/.codex/skills/thinkshift/SKILL.md`"
+        )
+        return 0
+
+    if target == "antigravity":
+        if install:
+            raw_target = getattr(args, "target_dir", None)
+            dest = (
+                Path(raw_target).expanduser()
+                if raw_target
+                else Path.home() / ".gemini" / "config" / "plugins" / "thinkshift"
+            )
+            _install_antigravity_plugin(dest, None if skill_only else entry)
+            console.print(f"[bold green]Installed Antigravity plugin to:[/bold green] {dest}\n")
+            console.print("  • plugin.json")
+            if not skill_only:
+                console.print("  • mcp_config.json")
+            console.print("  • skills/thinkshift/SKILL.md\n")
+            if skill_only:
+                console.print(
+                    "[bold]Zero-Key Mode:[/bold] No API key or MCP server required — "
+                    "ThinkShift runs directly using Antigravity's built-in subagents and quota."
+                )
+            elif env_var:
+                console.print(
+                    f"[bold]API Key (optional for MCP):[/bold] set `{env_var}` in your environment "
+                    f'(or add `"env": {{"{env_var}": "..."}}` inside `{dest / "mcp_config.json"}`). '
+                    "Without a key, the bundled Skill automatically falls back to Antigravity's "
+                    "zero-key native subagent mode."
+                )
+            console.print(
+                "[dim]Antigravity discovers plugins automatically; if MCP tools don't "
+                "appear immediately, reload in Additional Options (...) → MCP Servers.[/dim]"
+            )
+            return 0
+
+        cfg = {"mcpServers": {"thinkshift": entry}}
+        console.print(
+            "[bold]Antigravity — Workspace Auto-Discovery or Global Plugin Install[/bold]\n"
+        )
+        console.print(
+            "Opening this repository in Antigravity auto-discovers `.agents/plugins/thinkshift/` "
+            "(works zero-key via native subagents, plus optional MCP review gate).\n"
+            "To install globally across all workspaces:\n"
+            "  thinkshift setup antigravity --install --skill-only             # zero-key native subagents\n"
+            f"  thinkshift setup antigravity --provider {provider} --local --install  # skill + local MCP server\n"
+        )
+        console.print("[bold]Or merge into ~/.gemini/config/mcp_config.json:[/bold]\n")
+        console.print(json.dumps(cfg, indent=2))
+        if env_var:
+            console.print(
+                f'\n[dim]Tip: if GUI Antigravity does not inherit your shell env, add '
+                f'`"env": {{"{env_var}": "..."}}` to the `thinkshift` server entry '
+                f"(or use `--provider ollama` / `--skill-only` for zero API keys).[/dim]"
+            )
+        return 0
+
+    raise ValueError(f"Unsupported setup target '{target}'.")
 
 
 def _add_provider_flags(parser: argparse.ArgumentParser, *, default_provider: str = "mock") -> None:
@@ -294,7 +531,18 @@ def build_parser() -> argparse.ArgumentParser:
         "run",
         help="Execute any standalone declarative YAML pipeline (zero Python boilerplate required).",
     )
-    run_p.add_argument("pipeline_yaml", help="Path to a YAML pipeline with inline output schemas.")
+    run_p.add_argument(
+        "pipeline_yaml",
+        nargs="?",
+        default=None,
+        help="Path to a YAML pipeline with inline output schemas.",
+    )
+    run_p.add_argument(
+        "--example",
+        choices=sorted(BUILTIN_EXAMPLES),
+        default=None,
+        help="Run a built-in example pipeline shipped with the package (no clone needed).",
+    )
     run_p.add_argument("--task", required=True, help="Task prompt to run through the pipeline.")
     _add_provider_flags(run_p, default_provider="mock")
     run_p.add_argument(
@@ -330,9 +578,51 @@ def build_parser() -> argparse.ArgumentParser:
 
     mcp_p = subparsers.add_parser(
         "mcp",
-        help="Start a stdio MCP server exposing isolated_lead_review and run_yaml_pipeline tools.",
+        help=(
+            "Start a stdio MCP server exposing isolated_lead_review and run_yaml_pipeline "
+            "tools. Defaults to a real provider (gemini): a review gate must never "
+            "silently approve with scripted mock verdicts. Pass --provider mock only "
+            "for local demos; mock verdicts are loudly flagged as such."
+        ),
     )
-    _add_provider_flags(mcp_p, default_provider="mock")
+    _add_provider_flags(mcp_p, default_provider="gemini")
+
+    setup_p = subparsers.add_parser(
+        "setup",
+        help="Print or install MCP + Skill configuration for Codex CLI or Antigravity.",
+    )
+    setup_p.add_argument("agent", choices=["codex", "antigravity"], help="Target host agent.")
+    setup_p.add_argument(
+        "--provider",
+        default="gemini",
+        choices=PROVIDER_CHOICES,
+        help="Backing provider used by the ThinkShift MCP review gate (default: gemini).",
+    )
+    setup_p.add_argument(
+        "--local",
+        action="store_true",
+        default=False,
+        help="Use the current Python executable (`python -m thinkshift mcp ...`) instead of `uvx`.",
+    )
+    setup_p.add_argument(
+        "--install",
+        action="store_true",
+        default=False,
+        help="Install the Antigravity plugin bundle (`plugin.json`, `SKILL.md`, and `mcp_config.json`) globally.",
+    )
+    setup_p.add_argument(
+        "--skill-only",
+        action="store_true",
+        default=False,
+        help="With `--install`, install only `plugin.json` + `SKILL.md` (zero-key native subagent mode, no MCP server).",
+    )
+    setup_p.add_argument(
+        "--target-dir",
+        default=None,
+        help="Custom destination directory for `--install` (defaults to ~/.gemini/config/plugins/thinkshift).",
+    )
+    setup_p.add_argument("--model", default=None, help="Optional single model ID override for the MCP server.")
+    setup_p.add_argument("--base-url", default=None, help="Optional base URL for OpenAI-compatible endpoints.")
 
     return parser
 
@@ -353,6 +643,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run(args, console)
     if args.command == "bench":
         return _cmd_bench(args, console)
+    if args.command == "setup":
+        return _cmd_setup(args, console)
     parser.error(f"Unknown command: {args.command}")
     return 2
 

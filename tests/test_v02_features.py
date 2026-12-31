@@ -35,6 +35,9 @@ def test_global_invariants_propagate_to_stages_review_and_patches() -> None:
     for req in provider.requests:
         assert "Global Invariants" in req.user_prompt
         assert "drenched yellow raincoat" in req.user_prompt
+    # Verify divergent cognitive framing on beat_sheet ideation stage
+    beat_req = next(r for r in provider.requests if r.stage_id == "beat_sheet")
+    assert "Cognitive mode: DIVERGENT" in beat_req.system_prompt
 
 
 def test_async_parallel_dag_waves_and_parallel_item_patches() -> None:
@@ -123,8 +126,8 @@ def test_standalone_zero_python_yaml_and_cli_run() -> None:
 def test_provider_presets_routing() -> None:
     ds = make_deepseek_provider(api_key="test-key")
     assert ds.name == "deepseek"
-    assert ds.resolve_model(Effort.LOW) == "deepseek-chat"
-    assert ds.resolve_model(Effort.HIGH) == "deepseek-reasoner"
+    assert ds.resolve_model(Effort.LOW) == "deepseek-flash"
+    assert ds.resolve_model(Effort.HIGH) == "deepseek-v4-pro"
 
     ol = make_ollama_provider()
     assert ol.name == "ollama"
@@ -133,8 +136,8 @@ def test_provider_presets_routing() -> None:
 
     or_prov = make_openrouter_provider(api_key="test-key")
     assert or_prov.name == "openrouter"
-    assert or_prov.resolve_model(Effort.LOW) == "openai/gpt-5-mini"
-    assert or_prov.resolve_model(Effort.HIGH) == "openai/gpt-5"
+    assert or_prov.resolve_model(Effort.LOW) == "openai/gpt-6.1-terra"
+    assert or_prov.resolve_model(Effort.HIGH) == "openai/gpt-6.2-sol"
 
 
 def test_mcp_stdio_server_tools_and_protocol() -> None:
@@ -197,8 +200,11 @@ def test_mcp_stdio_server_tools_and_protocol() -> None:
     assert payload["verdict"]["decision"] == "reject"
     assert payload["verdict"]["issues"][0]["target"] == "shots[0]"
 
-    # Verify stdio framing loop end-to-end
+    # Verify stdio framing loop end-to-end. run_yaml_pipeline takes inline
+    # YAML text; local file paths are rejected by default (see
+    # test_p1_mcp_review_gate.py), so send the file's contents, not its path.
     standalone_yaml = REPO_ROOT / "examples" / "short_film_storyboard" / "standalone.yaml"
+    standalone_yaml_text = standalone_yaml.read_text(encoding="utf-8")
     stdin = io.StringIO(
         json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "list_effort_tiers", "arguments": {}}})
         + "\n"
@@ -210,7 +216,7 @@ def test_mcp_stdio_server_tools_and_protocol() -> None:
                 "params": {
                     "name": "run_yaml_pipeline",
                     "arguments": {
-                        "yaml_source": str(standalone_yaml),
+                        "yaml_source": standalone_yaml_text,
                         "task": DEFAULT_STORYBOARD_TASK,
                     },
                 },

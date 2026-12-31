@@ -4,6 +4,7 @@ stages:
   - id: beat_sheet
     role: Story Architect
     effort: low
+    mode: divergent
     prompt: >
       Break the film premise into 4 tight dramatic beats establishing setting,
       wardrobe/props continuity anchors, rising crisis, and emotional payoff.

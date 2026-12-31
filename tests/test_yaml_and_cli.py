@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from thinkshift import load_pipeline_yaml
 from thinkshift.cli import main as cli_main
 from thinkshift.demos import (
@@ -61,3 +63,26 @@ def test_cli_list_demo_and_bench_exports(tmp_path: Path) -> None:
     assert cli_main(["bench", "storyboard", "--md-out", str(md_out)]) == 0
     md_text = md_out.read_text(encoding="utf-8")
     assert "| **thinkshift** | PASS |" in md_text
+
+
+def test_cli_run_builtin_example(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Built-in example must work from any cwd (uvx users have no examples/ dir).
+    monkeypatch.chdir(tmp_path)
+    json_out = tmp_path / "example-trace.json"
+    assert (
+        cli_main(
+            [
+                "run",
+                "--example",
+                "storyboard",
+                "--task",
+                "Harbor blackout rescue",
+                "--async",
+                "--json-out",
+                str(json_out),
+            ]
+        )
+        == 0
+    )
+    trace = json.loads(json_out.read_text(encoding="utf-8"))
+    assert trace["status"] == "approved"

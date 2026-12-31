@@ -9,8 +9,13 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from thinkshift.contracts import UsageStats
-from thinkshift.effort import GEMINI_THINKING_LEVEL, Effort
-from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.effort import Effort, gemini_thinking_level
+from thinkshift.providers.base import (
+    ModelProvider,
+    ProviderRequest,
+    ProviderResponse,
+    parse_structured,
+)
 from thinkshift.telemetry import estimate_cost_usd
 
 T = TypeVar("T", bound=BaseModel)
@@ -27,9 +32,11 @@ DEFAULT_GEMINI_MODELS: dict[Effort, str] = {
 class GeminiProvider(ModelProvider):
     """Adapter for Google Gemini via `google-genai >= 3.8.0` Interactions API.
 
-    Maps ThinkShift `Effort` tiers directly onto `generation_config.thinking_level`
-    (`minimal`, `low`, `medium`, `high`, `xhigh`) with `store=False` for strict
-    stateless isolation on lead-reviewer gates.
+    Maps ThinkShift `Effort` tiers onto `generation_config.thinking_level`
+    (`minimal`, `low`, `medium`, `high`, `xhigh`), clamped to the levels
+    the target model supports (MAX stays on frontier `gemini-4-carbon`,
+    which caps at `high` and rejects `xhigh`), with `store=False` for
+    strict stateless isolation on lead-reviewer gates.
     """
 
     name = "gemini"
@@ -76,7 +83,7 @@ class GeminiProvider(ModelProvider):
     ) -> ProviderResponse[T]:
         client = self._get_client()
         model_id = self.resolve_model(request.effort, request.model)
-        thinking_level = GEMINI_THINKING_LEVEL[request.effort]
+        thinking_level = gemini_thinking_level(model_id, request.effort)
 
         start = time.perf_counter()
         interaction = client.interactions.create(
@@ -94,7 +101,6 @@ class GeminiProvider(ModelProvider):
         latency_ms = (time.perf_counter() - start) * 1000.0
 
         raw_text = interaction.output_text or ""
-        parsed = output_schema.model_validate_json(raw_text)
 
         raw_usage = getattr(interaction, "usage", None)
         input_tokens = int(getattr(raw_usage, "total_input_tokens", 0) or 0)
@@ -113,4 +119,5 @@ class GeminiProvider(ModelProvider):
                 thought_tokens=thought_tokens,
             ),
         )
+        parsed = parse_structured(output_schema, raw_text, model=model_id, usage=usage)
         return ProviderResponse(data=parsed, model=model_id, usage=usage, raw_text=raw_text)

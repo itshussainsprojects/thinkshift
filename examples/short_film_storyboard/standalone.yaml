@@ -9,6 +9,7 @@ stages:
   - id: beat_sheet
     role: Story Architect
     effort: low
+    mode: divergent
     prompt: Break the premise into 4 tight dramatic beats with continuity anchors.
     output_schema:
       title: str

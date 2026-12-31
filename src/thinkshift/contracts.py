@@ -108,6 +108,13 @@ class StageSpec(BaseModel):
     prompt: str = Field(min_length=1)
     output_schema: type[BaseModel]
     effort: Effort = Effort.MEDIUM
+    mode: Literal["divergent", "balanced", "convergent"] = Field(
+        default="balanced",
+        description=(
+            "Cognitive framing for the stage: 'divergent' encourages broad, non-cliché ideation "
+            "(best paired with LOW/MEDIUM effort); 'convergent' emphasizes strict precision."
+        ),
+    )
     model: str | None = None
     depends_on: list[str] = Field(default_factory=list)
     item_field: str | None = Field(
@@ -176,6 +183,11 @@ class StepRecord(BaseModel):
     detail: str = ""
     usage: UsageStats = Field(default_factory=UsageStats)
     verdict: ReviewVerdict | None = None
+    attempts: int = Field(
+        default=1,
+        ge=1,
+        description="Provider attempts behind this step (>1 means retries after invalid output or transient errors).",
+    )
 
 
 class RunResult(BaseModel):

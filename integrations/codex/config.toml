@@ -1,0 +1,10 @@
+[mcp_servers.thinkshift]
+command = "uvx"
+args = [
+  "--from",
+  "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git",
+  "thinkshift",
+  "mcp",
+  "--provider",
+  "openai",
+]

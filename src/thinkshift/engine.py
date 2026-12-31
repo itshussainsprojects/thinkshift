@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import uuid
 from collections.abc import Callable, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Any, Literal, get_args, get_origin
+from typing import Any, Literal, TypeVar, get_args, get_origin
 
 from pydantic import BaseModel, Field, create_model
 
@@ -16,6 +18,7 @@ from thinkshift.contracts import (
     BenchmarkRow,
     ChecklistRule,
     ReviewIssue,
+    ReviewSeverity,
     ReviewSpec,
     ReviewVerdict,
     RunResult,
@@ -26,9 +29,36 @@ from thinkshift.contracts import (
 )
 from thinkshift.effort import EFFORT_THOUGHT_MULTIPLIER, Effort, EffortLadder
 from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.resilience import RetryPolicy, acall_structured, call_structured
 from thinkshift.telemetry import estimate_cost_usd
 
 HitlCallback = Callable[[BaseModel, ReviewVerdict], BaseModel | None]
+
+T = TypeVar("T", bound=BaseModel)
+
+DEFAULT_MAX_CONCURRENCY = 8
+
+# Per-arun() concurrency limiter. A ContextVar (rather than an attribute)
+# keeps concurrent arun() calls on the same Pipeline from sharing or
+# clobbering each other's semaphore; asyncio tasks inherit it via gather().
+_ACTIVE_SEMAPHORE: ContextVar[asyncio.Semaphore | None] = ContextVar(
+    "thinkshift_active_semaphore", default=None
+)
+
+
+def _group_adjacent(indices: Sequence[int], window: int) -> list[list[int]]:
+    """Group sorted indices so targets within ``window`` of each other share a group.
+
+    Targets inside each other's read-only context window must be rewritten in
+    the same call; patched in parallel, each would see a stale neighbour.
+    """
+    groups: list[list[int]] = []
+    for idx in sorted(set(indices)):
+        if groups and idx - groups[-1][-1] <= window:
+            groups[-1].append(idx)
+        else:
+            groups.append([idx])
+    return groups
 
 
 @dataclass(frozen=True)
@@ -173,10 +203,16 @@ class Pipeline:
         review: ReviewSpec | None = None,
         global_invariants: Sequence[str] = (),
         on_hitl: HitlCallback | None = None,
+        retry_policy: RetryPolicy | None = None,
+        max_concurrency: int | None = DEFAULT_MAX_CONCURRENCY,
     ) -> None:
         if not stages:
             raise ValueError("Pipeline requires at least one stage.")
+        if max_concurrency is not None and max_concurrency < 1:
+            raise ValueError("max_concurrency must be >= 1 or None (unbounded).")
         self.name = name
+        self.retry_policy = retry_policy or RetryPolicy()
+        self.max_concurrency = max_concurrency
         self._waves = _topological_waves(stages)
         self.stages = [stage for wave in self._waves for stage in wave]
         self._stages_by_id = {s.id: s for s in self.stages}
@@ -206,6 +242,240 @@ class Pipeline:
             return None
         return self._stages_by_id[self._review_target_id]
 
+    def _upstream_stage_ids(self, stage_id: str) -> list[str]:
+        """Transitive depends_on closure of a stage, in pipeline (topological) order."""
+        seen: set[str] = set()
+        stack = list(self._stages_by_id[stage_id].depends_on)
+        while stack:
+            dep = stack.pop()
+            if dep in seen:
+                continue
+            seen.add(dep)
+            stack.extend(self._stages_by_id[dep].depends_on)
+        return [s.id for s in self.stages if s.id in seen]
+
+    def _downstream_stages(self, stage_id: str) -> list[StageSpec]:
+        """Stages that (transitively) depend on ``stage_id``, in topological order."""
+        dependents: dict[str, list[str]] = {s.id: [] for s in self.stages}
+        for stage in self.stages:
+            for dep in stage.depends_on:
+                dependents[dep].append(stage.id)
+        seen: set[str] = set()
+        stack = list(dependents[stage_id])
+        while stack:
+            sid = stack.pop()
+            if sid in seen:
+                continue
+            seen.add(sid)
+            stack.extend(dependents[sid])
+        return [s for s in self.stages if s.id in seen]
+
+    def _downstream_rerun_request(
+        self,
+        stage: StageSpec,
+        task_input: str,
+        artifacts: dict[str, BaseModel],
+        *,
+        effort: Effort,
+        round_index: int,
+        target_stage_id: str,
+    ) -> ProviderRequest:
+        system_prompt, user_prompt = self._build_stage_prompts(stage, task_input, artifacts)
+        return ProviderRequest(
+            stage_id=stage.id,
+            kind="stage",
+            role=stage.role,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            effort=effort,
+            model=stage.model,
+            round_index=round_index,
+            metadata={
+                "pipeline": self.name,
+                "downstream_rerun": True,
+                "rerun_after_rework_of": target_stage_id,
+                "global_invariants": list(self.global_invariants),
+            },
+        )
+
+    def _rerun_downstream(
+        self,
+        *,
+        provider: ModelProvider,
+        target_stage: StageSpec,
+        task_input: str,
+        artifacts: dict[str, BaseModel],
+        effort_override: Effort | None,
+        round_index: int,
+        step_counter: int,
+        on_event: EventCallback | None,
+    ) -> tuple[list[StepRecord], UsageStats, int]:
+        """Re-run every stage downstream of a reworked review target.
+
+        Without this, a non-terminal review target could be reworked to a new
+        version while downstream artifacts still derive from the old one, yet
+        the run would report ``approved``.
+        """
+        records: list[StepRecord] = []
+        usage = UsageStats()
+        wave_indices = {
+            stage.id: index for index, wave in enumerate(self._waves, 1) for stage in wave
+        }
+        for stage in self._downstream_stages(target_stage.id):
+            active_effort = effort_override or stage.effort
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        ((stage.id, active_effort),),
+                        wave_indices[stage.id],
+                        len(self._waves),
+                        round_index,
+                    )
+                )
+            req = self._downstream_rerun_request(
+                stage,
+                task_input,
+                artifacts,
+                effort=active_effort,
+                round_index=round_index,
+                target_stage_id=target_stage.id,
+            )
+            resp = self._call(provider, req, stage.output_schema)
+            artifacts[stage.id] = resp.data
+            record = self._make_stage_record(
+                step_index=step_counter, stage=stage, effort=active_effort, resp=resp
+            )
+            record.round_index = round_index
+            record.detail = f"re-run after upstream rework of '{target_stage.id}'"
+            records.append(record)
+            usage = usage + resp.usage
+            step_counter += 1
+        return records, usage, step_counter
+
+    async def _arerun_downstream(
+        self,
+        *,
+        provider: ModelProvider,
+        target_stage: StageSpec,
+        task_input: str,
+        artifacts: dict[str, BaseModel],
+        effort_override: Effort | None,
+        round_index: int,
+        step_counter: int,
+        on_event: EventCallback | None,
+    ) -> tuple[list[StepRecord], UsageStats, int]:
+        """Async twin of _rerun_downstream (sequential in topological order)."""
+        records: list[StepRecord] = []
+        usage = UsageStats()
+        wave_indices = {
+            stage.id: index for index, wave in enumerate(self._waves, 1) for stage in wave
+        }
+        for stage in self._downstream_stages(target_stage.id):
+            active_effort = effort_override or stage.effort
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        ((stage.id, active_effort),),
+                        wave_indices[stage.id],
+                        len(self._waves),
+                        round_index,
+                    )
+                )
+            req = self._downstream_rerun_request(
+                stage,
+                task_input,
+                artifacts,
+                effort=active_effort,
+                round_index=round_index,
+                target_stage_id=target_stage.id,
+            )
+            resp = await self._acall(provider, req, stage.output_schema)
+            artifacts[stage.id] = resp.data
+            record = self._make_stage_record(
+                step_index=step_counter, stage=stage, effort=active_effort, resp=resp
+            )
+            record.round_index = round_index
+            record.detail = f"re-run after upstream rework of '{target_stage.id}'"
+            records.append(record)
+            usage = usage + resp.usage
+            step_counter += 1
+        return records, usage, step_counter
+
+    def _call(
+        self, provider: ModelProvider, request: ProviderRequest, schema: type[T]
+    ) -> ProviderResponse[T]:
+        return call_structured(provider, request, schema, policy=self.retry_policy)
+
+    async def _acall(
+        self, provider: ModelProvider, request: ProviderRequest, schema: type[T]
+    ) -> ProviderResponse[T]:
+        return await acall_structured(
+            provider,
+            request,
+            schema,
+            policy=self.retry_policy,
+            semaphore=_ACTIVE_SEMAPHORE.get(),
+        )
+
+    @staticmethod
+    def _build_clarify_review_request(
+        base_req: ProviderRequest,
+        review: ReviewSpec,
+        target_stage: StageSpec,
+        verdict: ReviewVerdict,
+    ) -> ProviderRequest:
+        """Ask the isolated reviewer once to itemize findings behind an empty rejection."""
+        target_hint = (
+            f"'{target_stage.item_field}[<0-based-index>]' (for item-level defects) or 'stage'"
+            if target_stage.item_field
+            else "'stage'"
+        )
+        clarification = (
+            "## Clarification Required (Missing Findings)\n"
+            f"Your previous verdict had decision='{verdict.decision}' and score={verdict.score:.1f} "
+            f"(min_score={review.min_score:.1f}), which did not approve the artifact, yet "
+            "'issues' was empty. Re-inspect the artifact and either:\n"
+            f"- List every concrete issue with target set to {target_hint}, OR\n"
+            f"- Approve if the artifact genuinely meets all rules at score >= {review.min_score:.1f}."
+        )
+        return dataclasses.replace(
+            base_req,
+            user_prompt=f"{base_req.user_prompt}\n\n{clarification}",
+            metadata={**base_req.metadata, "clarify_empty_issues": True},
+        )
+
+    @staticmethod
+    def _rework_issues(verdict: ReviewVerdict, review: ReviewSpec) -> list[ReviewIssue]:
+        """Actionable findings that drive a rework round.
+
+        Blockers come first. A rejection backed only by warn-level findings
+        still reworks exactly those findings (keeping item targets, so item
+        patches stay surgical). A bare score-only rejection gets one explicit
+        stage-level issue instead of an empty fix list.
+        """
+        if verdict.blockers:
+            return list(verdict.blockers)
+        if verdict.issues:
+            return list(verdict.issues)
+        summary = f" Reviewer summary: {verdict.summary}" if verdict.summary.strip() else ""
+        return [
+            ReviewIssue(
+                target="stage",
+                rule="min_score",
+                severity=ReviewSeverity.BLOCKER,
+                reason=(
+                    f"Lead review scored {verdict.score:.1f}, below the required "
+                    f"{review.min_score:.1f}, without itemized findings.{summary}"
+                ),
+                fix_hint=(
+                    "Strengthen the artifact against every checklist rule and global "
+                    "invariant; keep parts that are already sound unchanged."
+                ),
+            )
+        ]
+
     def _invariants_block(self) -> str | None:
         if not self.global_invariants:
             return None
@@ -218,10 +488,24 @@ class Pipeline:
         task_input: str,
         artifacts: dict[str, BaseModel],
         rework_issues: Sequence[ReviewIssue] | None = None,
+        previous_artifact: BaseModel | None = None,
     ) -> tuple[str, str]:
+        mode_guidance = {
+            "divergent": (
+                " Cognitive mode: DIVERGENT — prioritize original, non-cliché ideas, vivid visual or "
+                "architectural angles, and bold creative choices without over-constraining into safe clichés; "
+                "downstream lead review will enforce final polish."
+            ),
+            "convergent": (
+                " Cognitive mode: CONVERGENT — prioritize strict logical precision, internal consistency, "
+                "and exact adherence to every upstream contract."
+            ),
+            "balanced": "",
+        }[stage.mode]
         system_prompt = (
             f"You are {stage.role} executing stage '{stage.id}' in pipeline '{self.name}'. "
             f"Return valid JSON strictly conforming to schema '{stage.output_schema.__name__}'."
+            f"{mode_guidance}"
         )
         sections = [
             f"## Task\n{task_input}",
@@ -248,6 +532,13 @@ class Pipeline:
                 "The previous artifact was rejected by the Lead Reviewer. Resolve every blocker:\n"
                 + issues_json
             )
+            if previous_artifact is not None:
+                sections.append(
+                    "## Previous Artifact (Rejected)\n"
+                    "Revise this artifact to resolve the fixes above. Keep every part that "
+                    "is not implicated by a fix unchanged.\n"
+                    + json.dumps(previous_artifact.model_dump(), indent=2, ensure_ascii=False)
+                )
         return system_prompt, "\n\n".join(sections)
 
     def _build_isolated_review_prompts(
@@ -270,13 +561,17 @@ class Pipeline:
             "You have ZERO access to how the author reasoned or drafted this artifact. "
             "Default to skeptical inspection against the checklist and global invariants; "
             f"flag concrete blockers and only approve when score >= {review.min_score:.1f} "
-            f"with zero blockers. {target_instruction}"
+            f"with zero blockers. Whenever you reject or score below {review.min_score:.1f}, "
+            "list every concrete finding as an issue; a rejection without issues gives the "
+            f"author nothing to fix. {target_instruction}"
         )
 
         if review.extra_context_stages is not None:
             ctx_ids = [sid for sid in review.extra_context_stages if sid != target_stage.id]
         else:
-            ctx_ids = [s.id for s in self.stages if s.id != target_stage.id]
+            # Default per ReviewSpec docs: all upstream (transitive) dependencies
+            # of the target — never downstream artifacts derived from it.
+            ctx_ids = self._upstream_stage_ids(target_stage.id)
 
         checklist_lines = "\n".join(
             f"- [{r.id}] ({'required' if r.required else 'advisory'}): {r.description}"
@@ -308,6 +603,8 @@ class Pipeline:
         artifacts: dict[str, BaseModel],
         target_indices: list[int],
         issues: Sequence[ReviewIssue],
+        *,
+        retry_missing: bool = False,
     ) -> tuple[str, str]:
         assert stage.item_field is not None
         artifact_dict = artifacts[stage.id].model_dump()
@@ -332,7 +629,9 @@ class Pipeline:
         system_prompt = (
             f"You are {stage.role} performing surgical item-level rework on '{stage.id}.{stage.item_field}'. "
             f"Rewrite ONLY indices {target_indices} to fix every blocker while obeying all global invariants "
-            "and maintaining continuity with read-only neighboring items. Do not modify untouched items."
+            "and maintaining continuity with read-only neighboring items. Do not modify untouched items. "
+            "Return exactly one patch entry per rewritten item, with 'index' set to that item's "
+            "exact 0-based index."
         )
         dep_payload = {dep_id: artifacts[dep_id].model_dump() for dep_id in stage.depends_on}
         sections = [f"## Original Task\n{task_input}"]
@@ -349,6 +648,12 @@ class Pipeline:
         sections.append(
             f"## Local Context Window ({stage.item_field})\n{json.dumps(context_slice, indent=2, ensure_ascii=False)}"
         )
+        if retry_missing:
+            sections.append(
+                "## Correction Required\n"
+                f"A previous patch response contained no valid entry for indices {target_indices}. "
+                "Return exactly one entry per listed index, using those exact 'index' values."
+            )
         return system_prompt, "\n\n".join(sections)
 
     def _merge_patches(
@@ -416,6 +721,108 @@ class Pipeline:
             status="ok",
             detail=detail,
             usage=resp.usage,
+            attempts=resp.attempts,
+        )
+
+    def _patch_request(
+        self,
+        *,
+        stage: StageSpec,
+        task_input: str,
+        artifacts: dict[str, BaseModel],
+        target_indices: Sequence[int],
+        issues: Sequence[ReviewIssue],
+        effort: Effort,
+        round_index: int,
+        parallel: bool = False,
+        retry_missing: bool = False,
+    ) -> ProviderRequest:
+        assert stage.item_field is not None
+        indices = sorted(set(target_indices))
+        system_prompt, user_prompt = self._build_item_patch_prompts(
+            stage, task_input, artifacts, indices, issues, retry_missing=retry_missing
+        )
+        metadata: dict[str, Any] = {
+            "pipeline": self.name,
+            "item_field": stage.item_field,
+            "current_artifact": artifacts[stage.id].model_dump(),
+            "issues": [i.model_dump() for i in issues],
+            "global_invariants": list(self.global_invariants),
+        }
+        if parallel:
+            metadata["parallel_patch"] = True
+        if retry_missing:
+            metadata["retry_missing_targets"] = True
+        return ProviderRequest(
+            stage_id=stage.id,
+            kind="patch",
+            role=stage.role,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            effort=effort,
+            model=stage.model,
+            round_index=round_index,
+            target_indices=tuple(indices),
+            metadata=metadata,
+        )
+
+    @staticmethod
+    def _issues_for(
+        stage: StageSpec, issues: Sequence[ReviewIssue], indices: Sequence[int]
+    ) -> list[ReviewIssue]:
+        """Issues scoped to ``indices`` (falls back to all issues when none are indexed)."""
+        wanted = set(indices)
+        scoped = [i for i in issues if i.parse_item_index(stage.item_field) in wanted]
+        return scoped or list(issues)
+
+    @staticmethod
+    def _missing_targets(
+        stage: StageSpec, target_indices: Sequence[int], applied_targets: Sequence[str]
+    ) -> list[int]:
+        applied = set(applied_targets)
+        return [
+            i for i in sorted(set(target_indices)) if f"{stage.item_field}[{i}]" not in applied
+        ]
+
+    def _patch_record(
+        self,
+        *,
+        stage: StageSpec,
+        merged_artifact: BaseModel,
+        target_indices: Sequence[int],
+        applied_targets: Sequence[str],
+        responses: Sequence[ProviderResponse[BaseModel]],
+        usage: UsageStats,
+        escalated_effort: Effort,
+        previous_effort: Effort,
+        round_index: int,
+        step_index: int,
+        parallel: bool,
+    ) -> StepRecord:
+        assert stage.item_field is not None
+        total_items = len(getattr(merged_artifact, stage.item_field))
+        missing = self._missing_targets(stage, target_indices, applied_targets)
+        detail = f"fixed {len(applied_targets)}/{total_items} {stage.item_field}"
+        if parallel:
+            detail += " (parallel)"
+        if missing:
+            detail += "; unpatched: " + ", ".join(f"{stage.item_field}[{i}]" for i in missing)
+        return StepRecord(
+            step_index=step_index,
+            stage_id=stage.id,
+            kind="patch",
+            role=stage.role,
+            model=responses[0].model,
+            effort=escalated_effort,
+            escalated_from=previous_effort if escalated_effort != previous_effort else None,
+            round_index=round_index,
+            context_isolated=False,
+            # Only report targets whose patch actually landed in the merged artifact.
+            patched_targets=list(applied_targets),
+            status="patched",
+            detail=detail,
+            usage=usage,
+            attempts=max(r.attempts for r in responses),
         )
 
     def _run_targeted_item_patch(
@@ -434,49 +841,60 @@ class Pipeline:
     ) -> tuple[BaseModel, StepRecord]:
         assert stage.item_field is not None
         patch_batch_cls = _build_patch_batch_schema(stage)
-        system_prompt, user_prompt = self._build_item_patch_prompts(
-            stage, task_input, artifacts, target_indices, issues
-        )
-        req = ProviderRequest(
-            stage_id=stage.id,
-            kind="patch",
-            role=stage.role,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
+        req = self._patch_request(
+            stage=stage,
+            task_input=task_input,
+            artifacts=artifacts,
+            target_indices=target_indices,
+            issues=issues,
             effort=escalated_effort,
-            model=stage.model,
             round_index=round_index,
-            target_indices=tuple(target_indices),
-            metadata={
-                "pipeline": self.name,
-                "item_field": stage.item_field,
-                "current_artifact": artifacts[stage.id].model_dump(),
-                "issues": [i.model_dump() for i in issues],
-                "global_invariants": list(self.global_invariants),
-            },
         )
-        resp = provider.generate_structured(req, patch_batch_cls)
+        responses: list[ProviderResponse[BaseModel]] = [
+            self._call(provider, req, patch_batch_cls)
+        ]
         merged_artifact, applied_targets = self._merge_patches(
             stage=stage,
             current_artifact=artifacts[stage.id],
             target_indices=target_indices,
-            responses=[resp],
+            responses=responses,
         )
-        total_items = len(getattr(merged_artifact, stage.item_field))
-        record = StepRecord(
-            step_index=step_index,
-            stage_id=stage.id,
-            kind="patch",
-            role=stage.role,
-            model=resp.model,
-            effort=escalated_effort,
-            escalated_from=previous_effort if escalated_effort != previous_effort else None,
+        missing = self._missing_targets(stage, target_indices, applied_targets)
+        if missing:
+            # The model answered with wrong/absent indices; ask once more for
+            # exactly the targets that did not land.
+            retry_req = self._patch_request(
+                stage=stage,
+                task_input=task_input,
+                artifacts=artifacts,
+                target_indices=missing,
+                issues=self._issues_for(stage, issues, missing),
+                effort=escalated_effort,
+                round_index=round_index,
+                retry_missing=True,
+            )
+            responses.append(self._call(provider, retry_req, patch_batch_cls))
+            merged_artifact, applied_targets = self._merge_patches(
+                stage=stage,
+                current_artifact=artifacts[stage.id],
+                target_indices=target_indices,
+                responses=responses,
+            )
+        usage = UsageStats()
+        for resp in responses:
+            usage = usage + resp.usage
+        record = self._patch_record(
+            stage=stage,
+            merged_artifact=merged_artifact,
+            target_indices=target_indices,
+            applied_targets=applied_targets,
+            responses=responses,
+            usage=usage,
+            escalated_effort=escalated_effort,
+            previous_effort=previous_effort,
             round_index=round_index,
-            context_isolated=False,
-            patched_targets=applied_targets or [f"{stage.item_field}[{i}]" for i in target_indices],
-            status="patched",
-            detail=f"fixed {len(applied_targets)}/{total_items} {stage.item_field}",
-            usage=resp.usage,
+            step_index=step_index,
+            parallel=False,
         )
         return merged_artifact, record
 
@@ -495,68 +913,42 @@ class Pipeline:
         step_index: int,
         parallel_patches: bool = True,
     ) -> tuple[BaseModel, StepRecord]:
-        """Async item patching: fans out each rejected item concurrently when parallel_patches=True."""
+        """Async item patching.
+
+        With ``parallel_patches=True`` rejected items are fanned out concurrently,
+        but targets that fall inside each other's ``context_window`` are grouped
+        into one call: otherwise each would be rewritten against a stale copy of
+        its neighbour, which is being rewritten at the same time.
+        """
         assert stage.item_field is not None
         patch_batch_cls = _build_patch_batch_schema(stage)
 
-        if not parallel_patches or len(target_indices) <= 1:
-            system_prompt, user_prompt = self._build_item_patch_prompts(
-                stage, task_input, artifacts, target_indices, issues
-            )
-            req = ProviderRequest(
-                stage_id=stage.id,
-                kind="patch",
-                role=stage.role,
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
+        groups = (
+            _group_adjacent(target_indices, stage.context_window)
+            if parallel_patches
+            else [sorted(set(target_indices))]
+        )
+        parallel = len(groups) > 1
+        requests = [
+            self._patch_request(
+                stage=stage,
+                task_input=task_input,
+                artifacts=artifacts,
+                target_indices=group,
+                issues=self._issues_for(stage, issues, group) if parallel else issues,
                 effort=escalated_effort,
-                model=stage.model,
                 round_index=round_index,
-                target_indices=tuple(target_indices),
-                metadata={
-                    "pipeline": self.name,
-                    "item_field": stage.item_field,
-                    "current_artifact": artifacts[stage.id].model_dump(),
-                    "issues": [i.model_dump() for i in issues],
-                    "global_invariants": list(self.global_invariants),
-                },
+                parallel=parallel,
             )
-            responses: list[ProviderResponse[BaseModel]] = [
-                await provider.agenerate_structured(req, patch_batch_cls)
-            ]
-            wall_latency = responses[0].usage.latency_ms
-        else:
-            coros = []
-            for idx in target_indices:
-                idx_issues = [
-                    i for i in issues if i.parse_item_index(stage.item_field) == idx
-                ] or list(issues)
-                sys_p, user_p = self._build_item_patch_prompts(
-                    stage, task_input, artifacts, [idx], idx_issues
-                )
-                req = ProviderRequest(
-                    stage_id=stage.id,
-                    kind="patch",
-                    role=stage.role,
-                    system_prompt=sys_p,
-                    user_prompt=user_p,
-                    effort=escalated_effort,
-                    model=stage.model,
-                    round_index=round_index,
-                    target_indices=(idx,),
-                    metadata={
-                        "pipeline": self.name,
-                        "item_field": stage.item_field,
-                        "current_artifact": artifacts[stage.id].model_dump(),
-                        "issues": [i.model_dump() for i in idx_issues],
-                        "global_invariants": list(self.global_invariants),
-                        "parallel_patch": True,
-                    },
-                )
-                coros.append(provider.agenerate_structured(req, patch_batch_cls))
-            responses = list(await asyncio.gather(*coros))
-            # Concurrent wall-clock time is bounded by the slowest parallel patch call
-            wall_latency = max(r.usage.latency_ms for r in responses)
+            for group in groups
+        ]
+        responses: list[ProviderResponse[BaseModel]] = list(
+            await asyncio.gather(
+                *(self._acall(provider, req, patch_batch_cls) for req in requests)
+            )
+        )
+        # Concurrent wall-clock time is bounded by the slowest parallel patch call
+        wall_latency = max(r.usage.latency_ms for r in responses)
 
         merged_artifact, applied_targets = self._merge_patches(
             stage=stage,
@@ -564,6 +956,28 @@ class Pipeline:
             target_indices=target_indices,
             responses=responses,
         )
+        missing = self._missing_targets(stage, target_indices, applied_targets)
+        if missing:
+            retry_req = self._patch_request(
+                stage=stage,
+                task_input=task_input,
+                artifacts=artifacts,
+                target_indices=missing,
+                issues=self._issues_for(stage, issues, missing),
+                effort=escalated_effort,
+                round_index=round_index,
+                retry_missing=True,
+            )
+            retry_resp = await self._acall(provider, retry_req, patch_batch_cls)
+            responses.append(retry_resp)
+            wall_latency += retry_resp.usage.latency_ms
+            merged_artifact, applied_targets = self._merge_patches(
+                stage=stage,
+                current_artifact=artifacts[stage.id],
+                target_indices=target_indices,
+                responses=responses,
+            )
+
         combined_usage = UsageStats(
             input_tokens=sum(r.usage.input_tokens for r in responses),
             output_tokens=sum(r.usage.output_tokens for r in responses),
@@ -571,22 +985,18 @@ class Pipeline:
             latency_ms=wall_latency,
             cost_usd=sum(r.usage.cost_usd for r in responses),
         )
-        total_items = len(getattr(merged_artifact, stage.item_field))
-        mode_tag = " (parallel)" if parallel_patches and len(target_indices) > 1 else ""
-        record = StepRecord(
-            step_index=step_index,
-            stage_id=stage.id,
-            kind="patch",
-            role=stage.role,
-            model=responses[0].model,
-            effort=escalated_effort,
-            escalated_from=previous_effort if escalated_effort != previous_effort else None,
-            round_index=round_index,
-            context_isolated=False,
-            patched_targets=applied_targets or [f"{stage.item_field}[{i}]" for i in target_indices],
-            status="patched",
-            detail=f"fixed {len(applied_targets)}/{total_items} {stage.item_field}{mode_tag}",
+        record = self._patch_record(
+            stage=stage,
+            merged_artifact=merged_artifact,
+            target_indices=target_indices,
+            applied_targets=applied_targets,
+            responses=responses,
             usage=combined_usage,
+            escalated_effort=escalated_effort,
+            previous_effort=previous_effort,
+            round_index=round_index,
+            step_index=step_index,
+            parallel=parallel,
         )
         return merged_artifact, record
 
@@ -640,7 +1050,7 @@ class Pipeline:
                     "global_invariants": list(self.global_invariants),
                 },
             )
-            resp = provider.generate_structured(req, stage.output_schema)
+            resp = self._call(provider, req, stage.output_schema)
             artifacts[stage.id] = resp.data
             record = self._make_stage_record(
                 step_index=step_counter, stage=stage, effort=active_effort, resp=resp
@@ -715,15 +1125,30 @@ class Pipeline:
                     "global_invariants": list(self.global_invariants),
                 },
             )
-            rev_resp = provider.generate_structured(rev_req, ReviewVerdict)
+            rev_resp = self._call(provider, rev_req, ReviewVerdict)
             verdict = rev_resp.data
-            final_verdict = verdict
-
             passed = (
                 verdict.decision == "approve"
                 and not verdict.blockers
                 and verdict.score >= review.min_score
             )
+            if not passed and not verdict.issues and round_idx < review.max_reworks:
+                clarify_req = self._build_clarify_review_request(
+                    rev_req, review, target_stage, verdict
+                )
+                clarify_resp = self._call(provider, clarify_req, ReviewVerdict)
+                rev_resp = dataclasses.replace(
+                    clarify_resp,
+                    usage=rev_resp.usage + clarify_resp.usage,
+                    attempts=rev_resp.attempts + clarify_resp.attempts,
+                )
+                verdict = rev_resp.data
+                passed = (
+                    verdict.decision == "approve"
+                    and not verdict.blockers
+                    and verdict.score >= review.min_score
+                )
+            final_verdict = verdict
             rev_record = StepRecord(
                 step_index=step_counter,
                 stage_id=review.id,
@@ -741,6 +1166,7 @@ class Pipeline:
                 ),
                 usage=rev_resp.usage,
                 verdict=verdict,
+                attempts=rev_resp.attempts,
             )
             steps.append(rev_record)
             review_steps.append(rev_record)
@@ -756,6 +1182,18 @@ class Pipeline:
                     human_override = self.on_hitl(artifacts[target_stage.id], verdict)
                     if human_override is not None:
                         artifacts[target_stage.id] = human_override
+                        rerun_records, rerun_usage, step_counter = self._rerun_downstream(
+                            provider=provider,
+                            target_stage=target_stage,
+                            task_input=task_input,
+                            artifacts=artifacts,
+                            effort_override=effort_override,
+                            round_index=rework_rounds,
+                            step_counter=step_counter,
+                            on_event=on_event,
+                        )
+                        steps.extend(rerun_records)
+                        total_usage = total_usage + rerun_usage
                 final_status = "escalated_to_human"
                 break
 
@@ -771,8 +1209,9 @@ class Pipeline:
                         rework_rounds,
                     )
                 )
+            rework_issues = self._rework_issues(verdict, review)
             failing_indices = self._find_failing_indices(
-                target_stage, artifacts[target_stage.id], verdict.blockers
+                target_stage, artifacts[target_stage.id], rework_issues
             )
 
             if failing_indices and target_stage.item_field:
@@ -782,7 +1221,7 @@ class Pipeline:
                     task_input=task_input,
                     artifacts=artifacts,
                     target_indices=failing_indices,
-                    issues=verdict.blockers,
+                    issues=rework_issues,
                     escalated_effort=next_effort,
                     previous_effort=current_stage_effort,
                     round_index=rework_rounds,
@@ -794,7 +1233,11 @@ class Pipeline:
                 step_counter += 1
             else:
                 rw_sys, rw_user = self._build_stage_prompts(
-                    target_stage, task_input, artifacts, rework_issues=verdict.blockers
+                    target_stage,
+                    task_input,
+                    artifacts,
+                    rework_issues=rework_issues,
+                    previous_artifact=artifacts[target_stage.id],
                 )
                 rw_req = ProviderRequest(
                     stage_id=target_stage.id,
@@ -808,11 +1251,11 @@ class Pipeline:
                     metadata={
                         "pipeline": self.name,
                         "rework": True,
-                        "issues": [i.model_dump() for i in verdict.blockers],
+                        "issues": [i.model_dump() for i in rework_issues],
                         "global_invariants": list(self.global_invariants),
                     },
                 )
-                rw_resp = provider.generate_structured(rw_req, target_stage.output_schema)
+                rw_resp = self._call(provider, rw_req, target_stage.output_schema)
                 artifacts[target_stage.id] = rw_resp.data
                 rw_record = StepRecord(
                     step_index=step_counter,
@@ -829,10 +1272,26 @@ class Pipeline:
                     status="patched",
                     detail="rebuilt stage",
                     usage=rw_resp.usage,
+                    attempts=rw_resp.attempts,
                 )
                 steps.append(rw_record)
                 total_usage = total_usage + rw_resp.usage
                 step_counter += 1
+
+            # Downstream artifacts derived from the pre-rework target are now
+            # stale; regenerate them before any approval can be reported.
+            rerun_records, rerun_usage, step_counter = self._rerun_downstream(
+                provider=provider,
+                target_stage=target_stage,
+                task_input=task_input,
+                artifacts=artifacts,
+                effort_override=effort_override,
+                round_index=rework_rounds,
+                step_counter=step_counter,
+                on_event=on_event,
+            )
+            steps.extend(rerun_records)
+            total_usage = total_usage + rerun_usage
 
             current_stage_effort = next_effort
 
@@ -868,7 +1327,38 @@ class Pipeline:
         parallel_patches: bool = True,
         on_event: EventCallback | None = None,
     ) -> RunResult:
-        """Asynchronously execute independent DAG waves and parallel item patches."""
+        """Asynchronously execute independent DAG waves and parallel item patches.
+
+        At most ``max_concurrency`` provider calls are in flight at once.
+        """
+        semaphore = (
+            asyncio.Semaphore(self.max_concurrency) if self.max_concurrency is not None else None
+        )
+        token = _ACTIVE_SEMAPHORE.set(semaphore)
+        try:
+            return await self._arun_impl(
+                task_input,
+                provider=provider,
+                effort_override=effort_override,
+                skip_review=skip_review,
+                strategy_label=strategy_label,
+                parallel_patches=parallel_patches,
+                on_event=on_event,
+            )
+        finally:
+            _ACTIVE_SEMAPHORE.reset(token)
+
+    async def _arun_impl(
+        self,
+        task_input: str,
+        *,
+        provider: ModelProvider,
+        effort_override: Effort | None,
+        skip_review: bool,
+        strategy_label: str,
+        parallel_patches: bool,
+        on_event: EventCallback | None,
+    ) -> RunResult:
         run_id = uuid.uuid4().hex[:6]
         artifacts: dict[str, BaseModel] = {}
         steps: list[StepRecord] = []
@@ -911,7 +1401,7 @@ class Pipeline:
                         "async_wave_size": len(wave),
                     },
                 )
-                wave_coros.append(provider.agenerate_structured(req, stage.output_schema))
+                wave_coros.append(self._acall(provider, req, stage.output_schema))
 
             wave_responses = await asyncio.gather(*wave_coros)
             wave_wall_ms = max(r.usage.latency_ms for r in wave_responses)
@@ -1000,15 +1490,30 @@ class Pipeline:
                     "global_invariants": list(self.global_invariants),
                 },
             )
-            rev_resp = await provider.agenerate_structured(rev_req, ReviewVerdict)
+            rev_resp = await self._acall(provider, rev_req, ReviewVerdict)
             verdict = rev_resp.data
-            final_verdict = verdict
-
             passed = (
                 verdict.decision == "approve"
                 and not verdict.blockers
                 and verdict.score >= review.min_score
             )
+            if not passed and not verdict.issues and round_idx < review.max_reworks:
+                clarify_req = self._build_clarify_review_request(
+                    rev_req, review, target_stage, verdict
+                )
+                clarify_resp = await self._acall(provider, clarify_req, ReviewVerdict)
+                rev_resp = dataclasses.replace(
+                    clarify_resp,
+                    usage=rev_resp.usage + clarify_resp.usage,
+                    attempts=rev_resp.attempts + clarify_resp.attempts,
+                )
+                verdict = rev_resp.data
+                passed = (
+                    verdict.decision == "approve"
+                    and not verdict.blockers
+                    and verdict.score >= review.min_score
+                )
+            final_verdict = verdict
             rev_record = StepRecord(
                 step_index=step_counter,
                 stage_id=review.id,
@@ -1026,6 +1531,7 @@ class Pipeline:
                 ),
                 usage=rev_resp.usage,
                 verdict=verdict,
+                attempts=rev_resp.attempts,
             )
             steps.append(rev_record)
             review_steps.append(rev_record)
@@ -1041,6 +1547,18 @@ class Pipeline:
                     human_override = self.on_hitl(artifacts[target_stage.id], verdict)
                     if human_override is not None:
                         artifacts[target_stage.id] = human_override
+                        rerun_records, rerun_usage, step_counter = await self._arerun_downstream(
+                            provider=provider,
+                            target_stage=target_stage,
+                            task_input=task_input,
+                            artifacts=artifacts,
+                            effort_override=effort_override,
+                            round_index=rework_rounds,
+                            step_counter=step_counter,
+                            on_event=on_event,
+                        )
+                        steps.extend(rerun_records)
+                        total_usage = total_usage + rerun_usage
                 final_status = "escalated_to_human"
                 break
 
@@ -1056,8 +1574,9 @@ class Pipeline:
                         rework_rounds,
                     )
                 )
+            rework_issues = self._rework_issues(verdict, review)
             failing_indices = self._find_failing_indices(
-                target_stage, artifacts[target_stage.id], verdict.blockers
+                target_stage, artifacts[target_stage.id], rework_issues
             )
 
             if failing_indices and target_stage.item_field:
@@ -1067,7 +1586,7 @@ class Pipeline:
                     task_input=task_input,
                     artifacts=artifacts,
                     target_indices=failing_indices,
-                    issues=verdict.blockers,
+                    issues=rework_issues,
                     escalated_effort=next_effort,
                     previous_effort=current_stage_effort,
                     round_index=rework_rounds,
@@ -1080,7 +1599,11 @@ class Pipeline:
                 step_counter += 1
             else:
                 rw_sys, rw_user = self._build_stage_prompts(
-                    target_stage, task_input, artifacts, rework_issues=verdict.blockers
+                    target_stage,
+                    task_input,
+                    artifacts,
+                    rework_issues=rework_issues,
+                    previous_artifact=artifacts[target_stage.id],
                 )
                 rw_req = ProviderRequest(
                     stage_id=target_stage.id,
@@ -1094,11 +1617,11 @@ class Pipeline:
                     metadata={
                         "pipeline": self.name,
                         "rework": True,
-                        "issues": [i.model_dump() for i in verdict.blockers],
+                        "issues": [i.model_dump() for i in rework_issues],
                         "global_invariants": list(self.global_invariants),
                     },
                 )
-                rw_resp = await provider.agenerate_structured(rw_req, target_stage.output_schema)
+                rw_resp = await self._acall(provider, rw_req, target_stage.output_schema)
                 artifacts[target_stage.id] = rw_resp.data
                 rw_record = StepRecord(
                     step_index=step_counter,
@@ -1115,10 +1638,26 @@ class Pipeline:
                     status="patched",
                     detail="rebuilt stage",
                     usage=rw_resp.usage,
+                    attempts=rw_resp.attempts,
                 )
                 steps.append(rw_record)
                 total_usage = total_usage + rw_resp.usage
                 step_counter += 1
+
+            # Downstream artifacts derived from the pre-rework target are now
+            # stale; regenerate them before any approval can be reported.
+            rerun_records, rerun_usage, step_counter = await self._arerun_downstream(
+                provider=provider,
+                target_stage=target_stage,
+                task_input=task_input,
+                artifacts=artifacts,
+                effort_override=effort_override,
+                round_index=rework_rounds,
+                step_counter=step_counter,
+                on_event=on_event,
+            )
+            steps.extend(rerun_records)
+            total_usage = total_usage + rerun_usage
 
             current_stage_effort = next_effort
 
@@ -1245,4 +1784,4 @@ class Pipeline:
                 "benchmark_eval": True,
             },
         )
-        return provider.generate_structured(req, ReviewVerdict).data
+        return self._call(provider, req, ReviewVerdict).data
