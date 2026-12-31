@@ -15,7 +15,7 @@ from thinkshift.contracts import (
     UsageStats,
 )
 from thinkshift.effort import Effort, EffortLadder
-from thinkshift.engine import Pipeline
+from thinkshift.engine import Pipeline, PipelineEvent
 from thinkshift.yaml_loader import build_inline_model, load_pipeline_yaml
 
 __all__ = [
@@ -25,6 +25,7 @@ __all__ = [
     "Effort",
     "EffortLadder",
     "Pipeline",
+    "PipelineEvent",
     "ReviewIssue",
     "ReviewSeverity",
     "ReviewSpec",
