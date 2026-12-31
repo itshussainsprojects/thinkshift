@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -22,6 +23,7 @@ from thinkshift.providers.gemini import DEFAULT_GEMINI_MODELS
 from thinkshift.yaml_loader import MAX_YAML_BYTES, load_pipeline_yaml
 
 PROTOCOL_VERSION = "2024-11-05"
+SUPPORTED_PROTOCOL_VERSIONS: tuple[str, ...] = ("2025-03-26", "2024-11-05")
 SERVER_INFO = {"name": "thinkshift-mcp", "version": "0.2.1"}
 
 # Opt-in allowlist directory for run_yaml_pipeline file paths. Unset (the
@@ -298,8 +300,15 @@ def handle_jsonrpc_message(
 
     try:
         if method == "initialize":
+            requested_version = params.get("protocolVersion")
+            negotiated_version = (
+                requested_version
+                if isinstance(requested_version, str)
+                and requested_version in SUPPORTED_PROTOCOL_VERSIONS
+                else PROTOCOL_VERSION
+            )
             result: Any = {
-                "protocolVersion": PROTOCOL_VERSION,
+                "protocolVersion": negotiated_version,
                 "capabilities": {"tools": {}},
                 "serverInfo": SERVER_INFO,
             }
@@ -342,6 +351,14 @@ def handle_jsonrpc_message(
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
 
+def _ensure_utf8_stream(stream: TextIO) -> None:
+    """Reconfigure standard stdio pipes to UTF-8 (prevents GBK/cp1252 crashes on Windows)."""
+    reconfigure = getattr(stream, "reconfigure", None)
+    if callable(reconfigure):
+        with contextlib.suppress(OSError, ValueError):
+            reconfigure(encoding="utf-8")
+
+
 def serve_stdio(
     provider: ModelProvider,
     *,
@@ -349,6 +366,10 @@ def serve_stdio(
     stdout: TextIO | None = None,
 ) -> int:
     """Run the newline-delimited JSON-RPC 2.0 MCP server loop over stdio."""
+    if stdin is None:
+        _ensure_utf8_stream(sys.stdin)
+    if stdout is None:
+        _ensure_utf8_stream(sys.stdout)
     in_stream = stdin or sys.stdin
     out_stream = stdout or sys.stdout
     if provider.name == "mock":

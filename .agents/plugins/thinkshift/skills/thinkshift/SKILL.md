@@ -52,6 +52,10 @@ GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity
 ## Setup Commands
 
 ```bash
+# Install globally as an Antigravity plugin (MCP + Skill) using local Python (fast, offline-friendly)
+thinkshift setup antigravity --provider gemini --local --install
+
+# Or print config snippets without writing files
 thinkshift setup antigravity --provider gemini
 thinkshift setup codex --provider openai
 ```

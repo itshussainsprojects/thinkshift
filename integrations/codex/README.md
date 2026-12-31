@@ -12,7 +12,7 @@ codex mcp add thinkshift -- uvx --from "thinkshift[openai] @ git+https://github.
 
 Or append [`config.toml`](./config.toml) to `~/.codex/config.toml` (you can also run `thinkshift setup codex`).
 
-To install the portable skill, copy `.agents/skills/thinkshift/SKILL.md` into `~/.codex/skills/thinkshift/SKILL.md`.
+To install the portable skill, copy `.agents/plugins/thinkshift/skills/thinkshift/SKILL.md` into `~/.codex/skills/thinkshift/SKILL.md`.
 
 ## 2. Orchestrating `codex exec` as a ThinkShift Backend (`--provider codex`)
 

@@ -1,0 +1,17 @@
+{
+  "name": "thinkshift",
+  "displayName": "ThinkShift",
+  "version": "0.2.1",
+  "description": "Tiered thinking-effort multi-agent orchestration and context-isolated lead-model review gates via MCP.",
+  "author": {
+    "name": "Zeno",
+    "url": "https://github.com/zh683"
+  },
+  "homepage": "https://zh683.github.io/thinkshift",
+  "repository": "https://github.com/zh683/thinkshift",
+  "suggestedPrompts": [
+    "Run an isolated ThinkShift lead review on my draft artifact",
+    "List ThinkShift's cross-provider thinking-effort tiers",
+    "Run a standalone ThinkShift YAML pipeline with surgical rework"
+  ]
+}
