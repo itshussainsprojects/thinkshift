@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Discussions (Q&A & Show your pipelines)
+    url: https://github.com/zh683/thinkshift/discussions
+    about: Ask questions, vote on benchmark workloads, or share your tiered-effort pipelines.

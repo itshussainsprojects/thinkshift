@@ -100,9 +100,9 @@ def render_run_waterfall(result: RunResult, console: Console | None = None) -> N
     table.add_column("Step", style="bold", no_wrap=True)
     table.add_column("Effort", no_wrap=True)
     table.add_column("Status", no_wrap=True)
-    table.add_column("Tok", justify="right", no_wrap=True)
-    table.add_column("Time", justify="right", no_wrap=True)
-    table.add_column("Cost", justify="right", no_wrap=True)
+    table.add_column("Tok", justify="right", no_wrap=True, min_width=4)
+    table.add_column("Time", justify="right", no_wrap=True, min_width=4)
+    table.add_column("Cost", justify="right", no_wrap=True, min_width=7)
 
     finding_lines: list[Text] = []
     for step in result.steps:

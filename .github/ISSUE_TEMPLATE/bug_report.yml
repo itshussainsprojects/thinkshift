@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a bug in orchestration, effort mapping, isolation, or CLI rendering.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Paste a minimal YAML/Python snippet or CLI command.
+      render: python
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - mock
+        - gemini
+        - openai / openai-compatible
+        - anthropic
+        - custom
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python & ThinkShift version
+      placeholder: "e.g., Python 3.12, thinkshift 0.1.0, Windows/Linux/macOS"

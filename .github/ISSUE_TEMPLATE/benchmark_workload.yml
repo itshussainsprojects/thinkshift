@@ -1,0 +1,23 @@
+name: Propose a Benchmark Workload
+description: Suggest a real-world multi-agent workflow for the upcoming cross-model benchmark pack.
+labels: ["benchmark", "help wanted"]
+body:
+  - type: input
+    id: domain
+    attributes:
+      label: Workflow / Domain
+      placeholder: "e.g., PR spec review, SQL migration plan, multi-chapter docs, storyboard"
+    validations:
+      required: true
+  - type: textarea
+    id: stages
+    attributes:
+      label: Stages & failure modes
+      description: Describe the stages, which list items typically fail QA, and what checklist rules matter most.
+    validations:
+      required: true
+  - type: input
+    id: models
+    attributes:
+      label: Preferred models / providers to compare
+      placeholder: "e.g., gemini-helium vs gemini-4-carbon, gpt-5-mini vs gpt-5, local Ollama"
