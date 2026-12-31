@@ -9,7 +9,12 @@ from pydantic import BaseModel
 
 from thinkshift.contracts import ReviewIssue, ReviewSeverity, ReviewVerdict, UsageStats
 from thinkshift.effort import Effort
-from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.providers.base import (
+    ModelProvider,
+    ProviderRequest,
+    ProviderResponse,
+    parse_structured,
+)
 from thinkshift.telemetry import estimate_cost_usd
 
 T = TypeVar("T", bound=BaseModel)
@@ -93,11 +98,7 @@ class MockProvider(ModelProvider):
 
         if self._handler is not None:
             raw = self._handler(request, output_schema)
-            parsed = (
-                raw
-                if isinstance(raw, output_schema)
-                else output_schema.model_validate(raw)
-            )
+            parsed = parse_structured(output_schema, raw, model=model_id, usage=usage)
             return ProviderResponse(
                 data=parsed,
                 model=model_id,

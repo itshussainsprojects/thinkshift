@@ -10,7 +10,12 @@ from pydantic import BaseModel
 
 from thinkshift.contracts import UsageStats
 from thinkshift.effort import Effort, gemini_thinking_level
-from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.providers.base import (
+    ModelProvider,
+    ProviderRequest,
+    ProviderResponse,
+    parse_structured,
+)
 from thinkshift.telemetry import estimate_cost_usd
 
 T = TypeVar("T", bound=BaseModel)
@@ -96,7 +101,6 @@ class GeminiProvider(ModelProvider):
         latency_ms = (time.perf_counter() - start) * 1000.0
 
         raw_text = interaction.output_text or ""
-        parsed = output_schema.model_validate_json(raw_text)
 
         raw_usage = getattr(interaction, "usage", None)
         input_tokens = int(getattr(raw_usage, "total_input_tokens", 0) or 0)
@@ -115,4 +119,5 @@ class GeminiProvider(ModelProvider):
                 thought_tokens=thought_tokens,
             ),
         )
+        parsed = parse_structured(output_schema, raw_text, model=model_id, usage=usage)
         return ProviderResponse(data=parsed, model=model_id, usage=usage, raw_text=raw_text)

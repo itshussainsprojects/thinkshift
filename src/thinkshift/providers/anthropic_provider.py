@@ -17,7 +17,12 @@ from thinkshift.effort import (
     ANTHROPIC_THINKING_TYPE,
     Effort,
 )
-from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderResponse
+from thinkshift.providers.base import (
+    ModelProvider,
+    ProviderRequest,
+    ProviderResponse,
+    parse_structured,
+)
 from thinkshift.telemetry import estimate_cost_usd
 
 T = TypeVar("T", bound=BaseModel)
@@ -115,7 +120,6 @@ class AnthropicProvider(ModelProvider):
             if getattr(block, "type", None) == "text"
         ]
         raw_text = _FENCE_RE.sub("", "\n".join(text_parts).strip()).strip()
-        parsed = output_schema.model_validate_json(raw_text)
 
         raw_usage = getattr(message, "usage", None)
         input_tokens = int(getattr(raw_usage, "input_tokens", 0) or 0)
@@ -143,4 +147,5 @@ class AnthropicProvider(ModelProvider):
                 thought_tokens=thought_tokens,
             ),
         )
+        parsed = parse_structured(output_schema, raw_text, model=model_id, usage=usage)
         return ProviderResponse(data=parsed, model=model_id, usage=usage, raw_text=raw_text)
