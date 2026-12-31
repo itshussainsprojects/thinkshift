@@ -5,6 +5,11 @@ from thinkshift.providers.base import ModelProvider, ProviderRequest, ProviderRe
 from thinkshift.providers.gemini import GeminiProvider
 from thinkshift.providers.mock import MockProvider
 from thinkshift.providers.openai_provider import OpenAIProvider
+from thinkshift.providers.presets import (
+    make_deepseek_provider,
+    make_ollama_provider,
+    make_openrouter_provider,
+)
 
 __all__ = [
     "AnthropicProvider",
@@ -14,4 +19,7 @@ __all__ = [
     "OpenAIProvider",
     "ProviderRequest",
     "ProviderResponse",
+    "make_deepseek_provider",
+    "make_ollama_provider",
+    "make_openrouter_provider",
 ]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Generic, Literal, TypeVar
@@ -45,7 +46,7 @@ class ProviderResponse(Generic[T]):
 
 
 class ModelProvider(ABC):
-    """Unified interface implemented by Mock, Gemini, OpenAI, and Anthropic providers."""
+    """Unified interface implemented by Mock, Gemini, OpenAI, Anthropic, and custom providers."""
 
     name: str = "base"
 
@@ -60,3 +61,11 @@ class ModelProvider(ABC):
         output_schema: type[T],
     ) -> ProviderResponse[T]:
         """Execute a stateless structured completion at the requested effort tier."""
+
+    async def agenerate_structured(
+        self,
+        request: ProviderRequest,
+        output_schema: type[T],
+    ) -> ProviderResponse[T]:
+        """Async structured completion (defaults to non-blocking worker thread delegation)."""
+        return await asyncio.to_thread(self.generate_structured, request, output_schema)

@@ -32,6 +32,11 @@ MODEL_PRICING_PER_1M: dict[str, tuple[float, float]] = {
     "claude-haiku-4-5": (0.80, 4.00),
     "claude-sonnet-4-5": (3.00, 15.00),
     "claude-opus-4-5": (15.00, 75.00),
+    # DeepSeek & local Ollama presets
+    "deepseek-chat": (0.27, 1.10),
+    "deepseek-reasoner": (0.55, 2.19),
+    "qwen3:8b": (0.0, 0.0),
+    "deepseek-r1:14b": (0.0, 0.0),
     # Built-in deterministic mock provider
     "mock/fast-tier": (0.25, 1.20),
     "mock/balanced-tier": (0.80, 3.60),

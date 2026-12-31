@@ -16,7 +16,7 @@ from thinkshift.contracts import (
 )
 from thinkshift.effort import Effort, EffortLadder
 from thinkshift.engine import Pipeline
-from thinkshift.yaml_loader import load_pipeline_yaml
+from thinkshift.yaml_loader import build_inline_model, load_pipeline_yaml
 
 __all__ = [
     "BenchmarkReport",
@@ -34,7 +34,8 @@ __all__ = [
     "StepRecord",
     "StrategyName",
     "UsageStats",
+    "build_inline_model",
     "load_pipeline_yaml",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

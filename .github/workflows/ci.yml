@@ -13,10 +13,12 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
 
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
@@ -36,5 +38,6 @@ jobs:
       - name: Smoke test CLI
         run: |
           uv run --python ${{ matrix.python-version }} thinkshift list
-          uv run --python ${{ matrix.python-version }} thinkshift demo storyboard
+          uv run --python ${{ matrix.python-version }} thinkshift demo storyboard --async --no-diff
+          uv run --python ${{ matrix.python-version }} thinkshift run examples/short_film_storyboard/standalone.yaml --task "Storm harbor blackout rescue" --no-diff
           uv run --python ${{ matrix.python-version }} thinkshift bench storyboard

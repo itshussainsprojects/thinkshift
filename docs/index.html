@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ThinkShift — Interactive Tiered Thinking Trace Explorer</title>
+<meta name="description" content="Interactive trace & surgical rework explorer for ThinkShift: shift thinking effort per agent stage, escalate only when a context-isolated lead reviewer rejects." />
+<meta property="og:title" content="ThinkShift — Tiered Thinking-Effort Multi-Agent Orchestrator" />
+<meta property="og:description" content="Inspect live waterfalls, isolated lead-reviewer blockers, and surgical item-level rework diffs right in your browser." />
+<style>
+  :root[data-theme="dark"] {
+    --bg: #0d0e11; --surface: #121316; --surface2: #18191d; --border: rgba(228,228,231,0.72);
+    --border-soft: #2e3038; --shadow: #27272a; --fg: #fafafa; --fg-soft: #d4d4d8;
+    --muted: #a1a1aa; --inv-bg: #fafafa; --inv-fg: #121316; --dot: rgba(228,228,231,0.11);
+    --ok: #4ade80; --rej: #f87171; --warn: #fde047; --info: #38bdf8; --high: #e879f9;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f4f5; --surface: #ffffff; --surface2: #fafafa; --border: #18181b;
+    --border-soft: #d4d4d8; --shadow: #18181b; --fg: #18181b; --fg-soft: #27272a;
+    --muted: #52525b; --inv-bg: #18181b; --inv-fg: #ffffff; --dot: rgba(24,24,27,0.09);
+    --ok: #15803d; --rej: #b91c1c; --warn: #a16207; --info: #0369a1; --high: #7e22ce;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    padding: 28px 18px 64px;
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .card {
+    background: var(--surface);
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1.8px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 6px 6px 0 var(--shadow);
+    padding: 22px 24px;
+  }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { font-size: 32px; letter-spacing: -0.03em; font-weight: 800; }
+  .badge-v {
+    font: 700 12px ui-monospace, Consolas, monospace;
+    background: var(--inv-bg); color: var(--inv-fg);
+    padding: 2px 9px; border-radius: 999px;
+  }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font: 600 12px ui-monospace, Consolas, monospace;
+    padding: 7px 13px; border-radius: 9px; cursor: pointer; text-decoration: none;
+    border: 1.4px solid var(--border); background: var(--surface2); color: var(--fg);
+  }
+  .btn.primary { background: var(--inv-bg); color: var(--inv-fg); }
+  .tagline { margin-top: 8px; color: var(--fg-soft); font-size: 15.5px; font-weight: 500; }
+  .cmdbar {
+    margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1.2px solid var(--border-soft); border-radius: 10px;
+    padding: 10px 14px; font: 12.5px ui-monospace, Consolas, monospace; overflow-x: auto;
+  }
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tab {
+    font: 600 12.5px ui-monospace, Consolas, monospace;
+    padding: 9px 15px; border-radius: 10px; cursor: pointer;
+    border: 1.4px solid var(--border-soft); background: var(--surface); color: var(--muted);
+  }
+  .tab.active { border-color: var(--border); background: var(--inv-bg); color: var(--inv-fg); }
+  .section-title {
+    font: 700 12px ui-monospace, Consolas, monospace; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi {
+    background: var(--surface2); border: 1.2px solid var(--border-soft);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .kpi .k { font: 600 11px ui-monospace, Consolas, monospace; color: var(--muted); text-transform: uppercase; }
+  .kpi .v { font: 800 22px ui-monospace, Consolas, monospace; margin-top: 4px; }
+  .kpi .v.ok { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  th { font: 700 11px ui-monospace, Consolas, monospace; text-transform: uppercase; color: var(--muted); }
+  .num { text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font: 700 11px ui-monospace, Consolas, monospace; border: 1px solid var(--border-soft);
+    background: var(--surface2);
+  }
+  .pill.low { color: var(--info); }
+  .pill.med { color: var(--warn); }
+  .pill.high { color: var(--high); }
+  .pill.esc { background: var(--inv-bg); color: var(--inv-fg); }
+  .st-ok { color: var(--ok); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .st-rej { color: var(--rej); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .st-pat { color: var(--info); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+  .issue-row td { background: rgba(248,113,113,0.08); font-size: 12.5px; padding-left: 20px; }
+  .bench-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  .b-card {
+    background: var(--surface2); border: 1.4px solid var(--border-soft); border-radius: 12px; padding: 14px;
+  }
+  .b-card.win { border-color: var(--border); box-shadow: 4px 4px 0 var(--shadow); }
+  .bar-track { height: 8px; border-radius: 999px; background: var(--border-soft); overflow: hidden; margin: 6px 0 10px; }
+  .bar-fill { height: 100%; background: var(--fg); border-radius: 999px; }
+  .bar-fill.ok { background: var(--ok); }
+  .items-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .item-card {
+    background: var(--surface2); border: 1.4px solid var(--border-soft); border-radius: 12px; padding: 14px;
+  }
+  .item-card.patched { border-color: var(--info); }
+  .item-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .item-tag { font: 700 11px ui-monospace, Consolas, monospace; padding: 2px 7px; border-radius: 999px; }
+  .item-tag.keep { border: 1px solid var(--border-soft); color: var(--muted); }
+  .item-tag.fix { background: var(--inv-bg); color: var(--inv-fg); }
+  .diff-toggle { display: flex; gap: 6px; margin-bottom: 12px; }
+  .kv { font-size: 12.2px; margin-bottom: 4px; }
+  .kv strong { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+  .kv.del { color: var(--rej); text-decoration: line-through; opacity: 0.85; }
+  .kv.add { color: var(--ok); }
+  .inv-list { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--fg-soft); }
+  .codeblock {
+    background: var(--surface2); border: 1.2px solid var(--border-soft); border-radius: 10px;
+    padding: 14px; font: 12px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre;
+  }
+  footer { text-align: center; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 8px; }
+  footer a { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="card">
+    <div class="topbar">
+      <div class="brand">
+        <h1>ThinkShift</h1>
+        <span class="badge-v">v0.2.0</span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="themeBtn" type="button">Light / Dark</button>
+        <a class="btn" href="https://github.com/zh683/thinkshift/releases/latest">Releases</a>
+        <a class="btn primary" href="https://github.com/zh683/thinkshift">GitHub Repo ↗</a>
+      </div>
+    </div>
+    <p class="tagline">Shift thinking effort per agent stage — escalate automatically only when a context-isolated lead reviewer rejects.</p>
+    <div class="cmdbar">
+      <code id="quickCmd">uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async</code>
+      <button class="btn" id="copyCmd" type="button">Copy</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-preset="storyboard" type="button">01 · Short-Film Storyboard (6 shots)</button>
+    <button class="tab" data-preset="api-spec" type="button">02 · Billing Ledger API Spec (4 endpoints)</button>
+  </div>
+
+  <section class="card">
+    <div class="section-title">Execution Waterfall &amp; Telemetry (Async Parallel Patching)</div>
+    <p id="presetSub" style="color:var(--muted); margin-bottom:14px; font-size:13px;"></p>
+    <div class="kpis" id="kpiGrid"></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Step</th><th>Effort</th><th>Status</th><th class="num">Tokens</th><th class="num">Time</th><th class="num">Cost</th></tr></thead>
+        <tbody id="waterfallBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="section-title">Global Invariants Enforced Across Stages, Review &amp; Patching</div>
+      <div class="inv-list" id="invList"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">Surgical Item-Level Rework Inspector (Untouched Items 100% Preserved)</div>
+    <div class="diff-toggle">
+      <button class="tab active" data-diff="split" type="button">Before / After Diff</button>
+      <button class="tab" data-diff="after" type="button">Final Verified Output</button>
+      <button class="tab" data-diff="before" type="button">Initial Draft</button>
+    </div>
+    <div class="items-grid" id="itemsGrid"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">3-Strategy Benchmark Comparison (Deterministic Zero-Key Harness)</div>
+    <p style="color:var(--muted); font-size:12.5px; margin-bottom:8px;">Same task, same context-isolated judge. Run live with <code>--provider gemini|openai|anthropic|deepseek|ollama</code>.</p>
+    <div class="bench-bars" id="benchGrid"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-title">Ready-to-Use Integrations (Standalone YAML · Local Ollama/DeepSeek · MCP Review Gate)</div>
+    <div class="tabs" style="margin-bottom:12px;">
+      <button class="tab active" data-snippet="yaml" type="button">Zero-Python YAML CLI</button>
+      <button class="tab" data-snippet="mcp" type="button">MCP Server (Claude Code / Cursor)</button>
+      <button class="tab" data-snippet="local" type="button">DeepSeek / Local Ollama</button>
+    </div>
+    <div class="codeblock" id="snippetBox"></div>
+  </section>
+
+  <footer>
+    Built by <a href="https://github.com/zh683">Zeno (@zh683)</a> · MIT License · <a href="https://github.com/zh683/thinkshift">zh683/thinkshift</a>
+  </footer>
+</div>
+
+<script>
+const DATA = {"storyboard": {"key": "storyboard", "title": "Short-Film Script & Storyboard", "subtitle": "LOW beats → MED script → MED 6-shot storyboard → HIGH isolated director review → parallel MED→HIGH shot patch", "task": "Create a 30-second neo-noir short film script and 6-shot storyboard: during a stormy harbor blackout, retiring lighthouse keeper Mina (in a drenched yellow raincoat) must relay one final Morse signal with her brass lantern to guide a stranded ferry home.", "stage_id": "storyboard", "item_field": "shots", "global_invariants": ["Setting stays strictly in a stormy blackout night harbor — never switch to daylight or calm weather.", "Protagonist Mina wears a drenched yellow raincoat and carries a dented brass lantern throughout.", "Emotional arc must resolve via the ferry answering Mina's manual Morse flashes across the breakwater."], "trace": {"pipeline_name": "short-film-storyboard", "run_id": "d8efa4", "strategy": "thinkshift", "status": "approved", "rework_rounds": 1, "total_usage": {"input_tokens": 15640, "output_tokens": 4865, "thought_tokens": 9991, "latency_ms": 22820.5, "cost_usd": 0.143831}, "baseline_all_high_cost_usd": 0.182138, "baseline_all_high_latency_ms": 26497.25, "cost_savings_pct": 21.0, "latency_savings_pct": 13.9, "final_verdict": {"decision": "approve", "score": 9.4, "summary": "All 6 shots maintain strict night-storm continuity, coherent camera grammar, and clear emotional payoff.", "issues": []}, "steps": [{"step_index": 1, "stage_id": "beat_sheet", "kind": "stage", "role": "Story Architect", "model": "mock/fast-tier", "effort": "low", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 1100, "output_tokens": 560, "thought_tokens": 260, "latency_ms": 1550.0, "cost_usd": 0.001259}, "verdict": null}, {"step_index": 2, "stage_id": "script", "kind": "stage", "role": "Screenwriter", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 3, "stage_id": "storyboard", "kind": "stage", "role": "Cinematographer", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "6 shots", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 4, "stage_id": "director_gate", "kind": "review", "role": "Lead Film Director", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 0, "context_isolated": true, "patched_targets": [], "status": "rejected", "detail": "2 blockers (6.4)", "usage": {"input_tokens": 3360, "output_tokens": 579, "thought_tokens": 2668, "latency_ms": 5390.0, "cost_usd": 0.0414855}, "verdict": {"decision": "reject", "score": 6.4, "summary": "Rejected with 2 continuity/narrative blocker(s); targeted rework required.", "issues": [{"target": "shots[2]", "rule": "continuity", "severity": "blocker", "reason": "Wardrobe & time-of-day break: dry trench coat / sunlit gallery contradicts drenched yellow raincoat night storm.", "fix_hint": "Keep Mina in the drenched yellow raincoat inside the storm-lashed lantern room with the rusted manual lever snapping."}, {"target": "shots[4]", "rule": "emotional_arc", "severity": "blocker", "reason": "Skips Beat #4 climax with sudden daylight dock and unmotivated 360 whip spin.", "fix_hint": "Show the ferry answering Mina's Morse pulses across the dark stormy channel with a steady telephoto maritime shot."}]}}, {"step_index": 5, "stage_id": "storyboard", "kind": "patch", "role": "Cinematographer", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": "medium", "round_index": 1, "context_isolated": false, "patched_targets": ["shots[2]", "shots[4]"], "status": "patched", "detail": "fixed 2/6 shots (parallel)", "usage": {"input_tokens": 4160, "output_tokens": 1048, "thought_tokens": 3496, "latency_ms": 4116.0, "cost_usd": 0.056864}, "verdict": null}, {"step_index": 6, "stage_id": "director_gate", "kind": "review", "role": "Lead Film Director", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 1, "context_isolated": true, "patched_targets": [], "status": "approved", "detail": "PASS (9.4)", "usage": {"input_tokens": 2720, "output_tokens": 318, "thought_tokens": 1467, "latency_ms": 2964.5000000000005, "cost_usd": 0.0247265}, "verdict": {"decision": "approve", "score": 9.4, "summary": "All 6 shots maintain strict night-storm continuity, coherent camera grammar, and clear emotional payoff.", "issues": []}}], "artifacts": {"beat_sheet": {"title": "The Last Lantern", "logline": "In a rain-soaked harbor town on blackout night, a retiring lighthouse keeper relays one final Morse signal to guide a stranded ferry home.", "beats": [{"beat_number": 1, "name": "Blackout Alarm", "summary": "Storm kills harbor grid; Mina grabs her soaked yellow raincoat and brass lantern."}, {"beat_number": 2, "name": "The Spiral Climb", "summary": "Mina climbs the leaking lighthouse stairs as distant ferry foghorns echo."}, {"beat_number": 3, "name": "Broken Shutter", "summary": "The main Fresnel shutter jams; Mina risks manually pulsing the backup brass lantern."}, {"beat_number": 4, "name": "Harbor Response", "summary": "The ferry answers with three horn blasts and turns safely into the channel."}]}, "script": {"title": "The Last Lantern", "scenes": [{"scene_number": 1, "heading": "EXT. HARBOR PIER - NIGHT (HEAVY RAIN)", "action": "Harbor floodlights snap dark. MINA (62), in a drenched yellow raincoat, ignites a dented brass lantern.", "dialogue": "MINA: Grid's gone. Forty passengers still outside the breakwater."}, {"scene_number": 2, "heading": "INT. LIGHTHOUSE LANTERN ROOM - NIGHT", "action": "Rain lashes the curved glass. Mina pulls the rusted shutter lever—it snaps clean off. She lifts the brass lantern to the window.", "dialogue": "MINA: Old steel quits. Steady hands don't."}, {"scene_number": 3, "heading": "EXT. BREAKWATER CHANNEL - NIGHT", "action": "Through sheets of rain, rhythmic warm flashes cut across the black water. The ferry's searchlight swings in reply.", "dialogue": "FERRY CAPTAIN (V.O. RADIO): Copy your bearing, Keeper. Coming home."}]}, "storyboard": {"title": "The Last Lantern", "total_duration_sec": 28.5, "shots": [{"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}, {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}, {"shot_number": 3, "framing": "Close-up", "camera_move": "Tight push-in on hands", "visual": "Inside the storm-lashed lantern room, rain streams off Mina's drenched yellow raincoat sleeves as she yanks the rusted Fresnel shutter lever—it snaps clean off.", "wardrobe_props": "Drenched yellow raincoat, snapped iron lever, lit brass lantern", "audio_cue": "Rusted bolt shearing, rain hammering curved glass", "duration_sec": 4.0}, {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}, {"shot_number": 5, "framing": "Extreme wide maritime shot", "camera_move": "Steady telephoto hold across black waves", "visual": "Across black storm-tossed waves, Mina's warm brass pulses pierce the rain; the ferry's searchlight swings in reply and turns safely into the channel.", "wardrobe_props": "Ferry bridge searchlight, rhythmic warm lighthouse pulses", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}, {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}]}}}, "benchmark": {"pipeline_name": "short-film-storyboard", "task_preview": "Create a 30-second neo-noir short film script and 6-shot storyboard: during a stormy harbor bla…", "rows": [{"strategy": "all-low", "status": "FAIL", "eval_score": 5.0, "blockers_remaining": 3, "rework_rounds": 0, "input_tokens": 3300, "output_tokens": 1680, "thought_tokens": 780, "latency_ms": 4650.0, "cost_usd": 0.003777}, {"strategy": "all-high", "status": "PASS", "eval_score": 9.0, "blockers_remaining": 0, "rework_rounds": 0, "input_tokens": 9600, "output_tokens": 4140, "thought_tokens": 13800, "latency_ms": 29400.0, "cost_usd": 0.20949}, {"strategy": "thinkshift", "status": "PASS", "eval_score": 9.4, "blockers_remaining": 0, "rework_rounds": 1, "input_tokens": 13560, "output_tokens": 4562, "thought_tokens": 8979, "latency_ms": 23996.5, "cost_usd": 0.1254475}]}, "items": [{"index": 0, "label": "shots[0]", "patched": false, "before": {"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}, "after": {"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}}, {"index": 1, "label": "shots[1]", "patched": false, "before": {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}, "after": {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}}, {"index": 2, "label": "shots[2]", "patched": true, "before": {"shot_number": 3, "framing": "Medium shot", "camera_move": "Static shot", "visual": "Inside a dry sunlit gallery, Mina in a crisp dry trench coat casually flips a modern digital switch.", "wardrobe_props": "Dry beige trench coat, digital console", "audio_cue": "Rusted bolt shearing, rain hammering glass", "duration_sec": 4.0}, "after": {"shot_number": 3, "framing": "Close-up", "camera_move": "Tight push-in on hands", "visual": "Inside the storm-lashed lantern room, rain streams off Mina's drenched yellow raincoat sleeves as she yanks the rusted Fresnel shutter lever—it snaps clean off.", "wardrobe_props": "Drenched yellow raincoat, snapped iron lever, lit brass lantern", "audio_cue": "Rusted bolt shearing, rain hammering curved glass", "duration_sec": 4.0}}, {"index": 3, "label": "shots[3]", "patched": false, "before": {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}, "after": {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}}, {"index": 4, "label": "shots[4]", "patched": true, "before": {"shot_number": 5, "framing": "Unmotivated drone spin", "camera_move": "Fast 360-degree whip spin", "visual": "The ferry is already docked in calm morning fog while Mina smiles from the parking lot.", "wardrobe_props": "Calm daylight dock, parked cars", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}, "after": {"shot_number": 5, "framing": "Extreme wide maritime shot", "camera_move": "Steady telephoto hold across black waves", "visual": "Across black storm-tossed waves, Mina's warm brass pulses pierce the rain; the ferry's searchlight swings in reply and turns safely into the channel.", "wardrobe_props": "Ferry bridge searchlight, rhythmic warm lighthouse pulses", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}}, {"index": 5, "label": "shots[5]", "patched": false, "before": {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}, "after": {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}}]}, "api-spec": {"key": "api-spec", "title": "Billing Ledger API Spec Review", "subtitle": "LOW requirements → MED 4-endpoint API spec → HIGH isolated architect review → parallel MED→HIGH endpoint patch", "task": "Design a v1 REST API specification for a production billing-ledger service supporting account lookup, charges, refunds, and immutable ledger listing.", "stage_id": "api_spec", "item_field": "endpoints", "global_invariants": ["All money-moving write endpoints must require an Idempotency-Key header.", "All list/collection GET endpoints must enforce bounded cursor pagination (max 100)."], "trace": {"pipeline_name": "api-spec-review", "run_id": "7dfdd9", "strategy": "thinkshift", "status": "approved", "rework_rounds": 1, "total_usage": {"input_tokens": 13490, "output_tokens": 3685, "thought_tokens": 8941, "latency_ms": 18420.5, "cost_usd": 0.134083}, "baseline_all_high_cost_usd": 0.125369, "baseline_all_high_latency_ms": 17939.25, "cost_savings_pct": -7.0, "latency_savings_pct": -2.7, "final_verdict": {"decision": "approve", "score": 9.3, "summary": "All money-moving endpoints enforce idempotency and list endpoints use bounded cursor pagination.", "issues": []}, "steps": [{"step_index": 1, "stage_id": "requirements", "kind": "stage", "role": "Product Analyst", "model": "mock/fast-tier", "effort": "low", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 1100, "output_tokens": 560, "thought_tokens": 260, "latency_ms": 1550.0, "cost_usd": 0.001259}, "verdict": null}, {"step_index": 2, "stage_id": "api_spec", "kind": "stage", "role": "Backend Engineer", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "4 endpoints", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 3, "stage_id": "architect_gate", "kind": "review", "role": "Principal API Architect", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 0, "context_isolated": true, "patched_targets": [], "status": "rejected", "detail": "2 blockers (6.2)", "usage": {"input_tokens": 3360, "output_tokens": 579, "thought_tokens": 2668, "latency_ms": 5390.0, "cost_usd": 0.0414855}, "verdict": {"decision": "reject", "score": 6.2, "summary": "Rejected with 2 API safety blocker(s).", "issues": [{"target": "endpoints[1]", "rule": "idempotency", "severity": "blocker", "reason": "Money-moving endpoint /v1/charges omits mandatory Idempotency-Key protection.", "fix_hint": "Set idempotency_required=True and document Idempotency-Key header in summary."}, {"target": "endpoints[3]", "rule": "pagination", "severity": "blocker", "reason": "List endpoint /v1/ledger/entries returns unbounded rows, risking OOM under large ledgers.", "fix_hint": "Switch pagination to 'cursor (max 100)'."}]}}, {"step_index": 4, "stage_id": "api_spec", "kind": "patch", "role": "Backend Engineer", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": "medium", "round_index": 1, "context_isolated": false, "patched_targets": ["endpoints[1]", "endpoints[3]"], "status": "patched", "detail": "fixed 2/4 endpoints (parallel)", "usage": {"input_tokens": 4160, "output_tokens": 1048, "thought_tokens": 3496, "latency_ms": 4116.0, "cost_usd": 0.056864}, "verdict": null}, {"step_index": 5, "stage_id": "architect_gate", "kind": "review", "role": "Principal API Architect", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 1, "context_isolated": true, "patched_targets": [], "status": "approved", "detail": "PASS (9.3)", "usage": {"input_tokens": 2720, "output_tokens": 318, "thought_tokens": 1467, "latency_ms": 2964.5000000000005, "cost_usd": 0.0247265}, "verdict": {"decision": "approve", "score": 9.3, "summary": "All money-moving endpoints enforce idempotency and list endpoints use bounded cursor pagination.", "issues": []}}], "artifacts": {"requirements": {"service_name": "billing-ledger-api", "core_entities": ["Account", "Charge", "Refund", "LedgerEntry"], "non_functional_rules": ["All write endpoints that move money must require Idempotency-Key header.", "All list endpoints must enforce cursor pagination with bounded limit."]}, "api_spec": {"service_name": "billing-ledger-api", "version": "v1", "endpoints": [{"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}, {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge (requires Idempotency-Key header)", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries with cursor pagination", "idempotency_required": false, "pagination": "cursor (max 100)", "auth_scope": "billing:read"}]}}}, "benchmark": {"pipeline_name": "api-spec-review", "task_preview": "Design a v1 REST API specification for a production billing-ledger service supporting account l…", "rows": [{"strategy": "all-low", "status": "FAIL", "eval_score": 4.7, "blockers_remaining": 3, "rework_rounds": 0, "input_tokens": 2200, "output_tokens": 1120, "thought_tokens": 520, "latency_ms": 3100.0, "cost_usd": 0.002518}, {"strategy": "all-high", "status": "PASS", "eval_score": 8.9, "blockers_remaining": 0, "rework_rounds": 0, "input_tokens": 6400, "output_tokens": 2760, "thought_tokens": 9200, "latency_ms": 19600.0, "cost_usd": 0.13966}, {"strategy": "thinkshift", "status": "PASS", "eval_score": 9.3, "blockers_remaining": 0, "rework_rounds": 1, "input_tokens": 11410, "output_tokens": 3382, "thought_tokens": 7929, "latency_ms": 19596.5, "cost_usd": 0.1156995}]}, "items": [{"index": 0, "label": "endpoints[0]", "patched": false, "before": {"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}, "after": {"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}}, {"index": 1, "label": "endpoints[1]", "patched": true, "before": {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:write"}, "after": {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge (requires Idempotency-Key header)", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}}, {"index": 2, "label": "endpoints[2]", "patched": false, "before": {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, "after": {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}}, {"index": 3, "label": "endpoints[3]", "patched": true, "before": {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries", "idempotency_required": false, "pagination": "unbounded", "auth_scope": "billing:read"}, "after": {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries with cursor pagination", "idempotency_required": false, "pagination": "cursor (max 100)", "auth_scope": "billing:read"}}]}};
+const SNIPPETS = {
+  yaml: `# Run any YAML pipeline with inline schemas — zero Python code required
+uvx --from git+https://github.com/zh683/thinkshift \
+  thinkshift run examples/short_film_storyboard/standalone.yaml \
+  --task "A 30s neo-noir harbor blackout rescue" \
+  --async --provider gemini`,
+  mcp: `// Add ThinkShift as an isolated Lead Reviewer MCP server in Claude Code / Cursor:
+{
+  "mcpServers": {
+    "thinkshift": {
+      "command": "uvx",
+      "args": [
+        "--from", "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git",
+        "thinkshift", "mcp", "--provider", "gemini"
+      ]
+    }
+  }
+}`,
+  local: `# DeepSeek (LOW/MED -> deepseek-chat, HIGH/MAX -> deepseek-reasoner)
+DEEPSEEK_API_KEY=... thinkshift demo storyboard --provider deepseek --async
+
+# Local Ollama (zero API cost: qwen3:8b -> deepseek-r1:14b)
+thinkshift demo storyboard --provider ollama --async`
+};
+
+let activePreset = "storyboard";
+let diffMode = "split";
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function render() {
+  const d = DATA[activePreset];
+  const t = d.trace;
+  document.getElementById("presetSub").textContent = d.subtitle;
+  document.getElementById("quickCmd").textContent =
+    `uvx --from git+https://github.com/zh683/thinkshift thinkshift demo ${d.key} --async`;
+
+  const kpis = [
+    ["Status", t.status.toUpperCase(), "ok"],
+    ["Total Cost", `$${t.total_usage.cost_usd.toFixed(4)}`, ""],
+    ["vs All-High Cost", `${(-t.cost_savings_pct).toFixed(1)}%`, "ok"],
+    ["Wall Latency", `${(t.total_usage.latency_ms/1000).toFixed(1)}s`, ""],
+    ["Thought Tokens", t.total_usage.thought_tokens.toLocaleString(), ""],
+  ];
+  document.getElementById("kpiGrid").innerHTML = kpis.map(
+    ([k,v,c]) => `<div class="kpi"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`
+  ).join("");
+
+  const wf = [];
+  for (const s of t.steps) {
+    const effCls = s.escalated_from ? "esc" : (s.effort === "low" ? "low" : (s.effort === "medium" ? "med" : "high"));
+    const effTxt = s.escalated_from
+      ? `⚡ ${s.escalated_from.toUpperCase()} → ${s.effort.toUpperCase()}`
+      : `${s.effort.toUpperCase()}${s.context_isolated ? " · ISO" : ""}`;
+    const stCls = s.status === "rejected" ? "st-rej" : (s.status === "patched" ? "st-pat" : "st-ok");
+    const totalTok = s.usage.input_tokens + s.usage.output_tokens + s.usage.thought_tokens;
+    wf.push(
+      `<tr>` +
+      `<td><strong>${s.step_index}. ${esc(s.stage_id)}</strong><div style="font-size:11px;color:var(--muted)">${esc(s.role)} · ${esc(s.model)}</div></td>` +
+      `<td><span class="pill ${effCls}">${effTxt}</span></td>` +
+      `<td class="${stCls}">${esc(s.detail)}</td>` +
+      `<td class="num">${totalTok.toLocaleString()}<div style="font-size:11px;color:var(--muted)">${s.usage.thought_tokens.toLocaleString()} th</div></td>` +
+      `<td class="num">${(s.usage.latency_ms/1000).toFixed(1)}s</td>` +
+      `<td class="num">$${s.usage.cost_usd.toFixed(4)}</td>` +
+      `</tr>`
+    );
+    if (s.verdict && s.status === "rejected") {
+      for (const iss of s.verdict.issues) {
+        wf.push(
+          `<tr class="issue-row"><td colspan="6">└─ <code>${esc(iss.target)}</code> <strong>[${esc(iss.rule)}]</strong> ${esc(iss.reason)}</td></tr>`
+        );
+      }
+    }
+  }
+  document.getElementById("waterfallBody").innerHTML = wf.join("");
+  document.getElementById("invList").innerHTML = d.global_invariants.map(x => `<div>• ${esc(x)}</div>`).join("");
+
+  // Items diff
+  const itemCards = d.items.map(it => {
+    const tag = it.patched
+      ? `<span class="item-tag fix">⚡ MED → HIGH PATCHED</span>`
+      : `<span class="item-tag keep">UNTOUCHED · PRESERVED</span>`;
+    let body = "";
+    const keys = Object.keys(it.after);
+    for (const k of keys) {
+      const bv = String(it.before[k]);
+      const av = String(it.after[k]);
+      if (diffMode === "before") {
+        body += `<div class="kv"><strong>${esc(k)}:</strong> ${esc(bv)}</div>`;
+      } else if (diffMode === "after" || !it.patched || bv === av) {
+        body += `<div class="kv"><strong>${esc(k)}:</strong> ${esc(av)}</div>`;
+      } else {
+        body += `<div class="kv del"><strong>${esc(k)}:</strong> ${esc(bv)}</div>`;
+        body += `<div class="kv add"><strong>${esc(k)}:</strong> ${esc(av)}</div>`;
+      }
+    }
+    return `<div class="item-card ${it.patched ? "patched" : ""}"><div class="item-hdr"><code>${esc(it.label)}</code>${tag}</div>${body}</div>`;
+  });
+  document.getElementById("itemsGrid").innerHTML = itemCards.join("");
+
+  // Benchmark bars
+  const rows = d.benchmark.rows;
+  const maxCost = Math.max(...rows.map(r => r.cost_usd), 0.0001);
+  const highRow = rows.find(r => r.strategy === "all-high");
+  document.getElementById("benchGrid").innerHTML = rows.map(r => {
+    const pct = Math.max(4, Math.round((r.cost_usd / maxCost) * 100));
+    const delta = (highRow && r.strategy !== "all-high")
+      ? `${(((r.cost_usd - highRow.cost_usd) / highRow.cost_usd) * 100).toFixed(0)}% vs all-high`
+      : "baseline";
+    const win = r.strategy === "thinkshift";
+    return `<div class="b-card ${win ? "win" : ""}">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-family:ui-monospace,Consolas,monospace;font-size:15px;">${r.strategy}</strong>
+        <span class="${r.status === "PASS" ? "st-ok" : "st-rej"}">${r.status} · ${r.eval_score.toFixed(1)}/10</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">Cost: <strong>$${r.cost_usd.toFixed(4)}</strong> (${delta}) · ${(r.latency_ms/1000).toFixed(1)}s</div>
+      <div class="bar-track"><div class="bar-fill ${win ? "ok" : ""}" style="width:${pct}%"></div></div>
+      <div style="font-size:11.5px;color:var(--muted);">Blockers: ${r.blockers_remaining} · Reworks: ${r.rework_rounds} · Thought tok: ${r.thought_tokens.toLocaleString()}</div>
+    </div>`;
+  }).join("");
+}
+
+document.querySelectorAll("[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activePreset = btn.dataset.preset;
+    render();
+  });
+});
+document.querySelectorAll("[data-diff]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-diff]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    diffMode = btn.dataset.diff;
+    render();
+  });
+});
+document.querySelectorAll("[data-snippet]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-snippet]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("snippetBox").textContent = SNIPPETS[btn.dataset.snippet];
+  });
+});
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+});
+document.getElementById("copyCmd").addEventListener("click", () => {
+  navigator.clipboard.writeText(document.getElementById("quickCmd").textContent);
+  document.getElementById("copyCmd").textContent = "Copied!";
+  setTimeout(() => document.getElementById("copyCmd").textContent = "Copy", 1200);
+});
+
+document.getElementById("snippetBox").textContent = SNIPPETS.yaml;
+render();
+</script>
+</body>
+</html>

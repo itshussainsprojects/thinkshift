@@ -71,6 +71,11 @@ def build_storyboard_pipeline() -> Pipeline:
     """Flagship multi-agent pipeline distilled from short-film script & storyboard production."""
     return Pipeline(
         name="short-film-storyboard",
+        global_invariants=[
+            "Setting stays strictly in a stormy blackout night harbor — never switch to daylight or calm weather.",
+            "Protagonist Mina wears a drenched yellow raincoat and carries a dented brass lantern throughout.",
+            "Emotional arc must resolve via the ferry answering Mina's manual Morse flashes across the breakwater.",
+        ],
         stages=[
             StageSpec(
                 id="beat_sheet",
@@ -183,6 +188,10 @@ def build_api_spec_pipeline() -> Pipeline:
     """Secondary engineering showcase proving cross-domain generality."""
     return Pipeline(
         name="api-spec-review",
+        global_invariants=[
+            "All money-moving write endpoints must require an Idempotency-Key header.",
+            "All list/collection GET endpoints must enforce bounded cursor pagination (max 100).",
+        ],
         stages=[
             StageSpec(
                 id="requirements",

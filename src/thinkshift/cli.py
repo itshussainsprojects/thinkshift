@@ -1,8 +1,9 @@
-"""Command-line interface for ThinkShift (`thinkshift demo`, `thinkshift bench`, `thinkshift list`)."""
+"""Command-line interface for ThinkShift (`demo`, `run`, `bench`, `mcp`, `list`)."""
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import sys
 from collections.abc import Sequence
@@ -19,12 +20,16 @@ from thinkshift.effort import (
     OPENAI_REASONING_EFFORT,
     Effort,
 )
+from thinkshift.mcp_server import serve_stdio
 from thinkshift.providers import (
     AnthropicProvider,
     GeminiProvider,
     MockProvider,
     ModelProvider,
     OpenAIProvider,
+    make_deepseek_provider,
+    make_ollama_provider,
+    make_openrouter_provider,
 )
 from thinkshift.telemetry import (
     export_benchmark_markdown,
@@ -33,6 +38,17 @@ from thinkshift.telemetry import (
     render_patch_diff,
     render_run_waterfall,
 )
+from thinkshift.yaml_loader import load_pipeline_yaml
+
+PROVIDER_CHOICES = [
+    "mock",
+    "gemini",
+    "openai",
+    "anthropic",
+    "deepseek",
+    "ollama",
+    "openrouter",
+]
 
 
 def _make_provider(
@@ -50,7 +66,15 @@ def _make_provider(
         return OpenAIProvider(model=model, base_url=base_url)
     if lowered == "anthropic":
         return AnthropicProvider(model=model)
-    raise ValueError(f"Unsupported provider '{name}'. Choose from: mock, gemini, openai, anthropic.")
+    if lowered == "deepseek":
+        return make_deepseek_provider(model=model, base_url=base_url)
+    if lowered == "ollama":
+        return make_ollama_provider(model=model, base_url=base_url)
+    if lowered == "openrouter":
+        return make_openrouter_provider(model=model, base_url=base_url)
+    raise ValueError(
+        f"Unsupported provider '{name}'. Choose from: {', '.join(PROVIDER_CHOICES)}."
+    )
 
 
 def _cmd_list(console: Console) -> int:
@@ -65,14 +89,48 @@ def _cmd_list(console: Console) -> int:
     tier_table = Table(title="Unified Thinking Effort Mapping", box=box.ROUNDED, header_style="bold")
     tier_table.add_column("ThinkShift Effort", style="bold yellow")
     tier_table.add_column("Gemini (thinking_level)")
-    tier_table.add_column("OpenAI (reasoning_effort)")
-    tier_table.add_column("Anthropic (budget_tokens)")
+    tier_table.add_column("OpenAI / Compat")
+    tier_table.add_column("Anthropic (budget)")
+    tier_table.add_column("DeepSeek / Ollama")
     for tier in Effort:
         oa = OPENAI_REASONING_EFFORT[tier] or "off"
         an = f"{ANTHROPIC_THINKING_BUDGET[tier]:,}" if ANTHROPIC_THINKING_BUDGET[tier] else "off"
-        tier_table.add_row(tier.value, GEMINI_THINKING_LEVEL[tier], oa, an)
+        ds = "reasoner / r1" if tier >= Effort.HIGH else "chat / qwen3"
+        tier_table.add_row(tier.value, GEMINI_THINKING_LEVEL[tier], oa, an, ds)
     console.print(tier_table)
     return 0
+
+
+def _export_outputs(
+    args: argparse.Namespace,
+    *,
+    result_stage_id: str | None,
+    result_item_field: str | None,
+    result_obj: object,
+    console: Console,
+) -> None:
+    from thinkshift.contracts import RunResult
+
+    assert isinstance(result_obj, RunResult)
+    render_run_waterfall(result_obj, console=console)
+    if args.diff and result_stage_id and result_item_field:
+        render_patch_diff(
+            result_obj,
+            stage_id=result_stage_id,
+            item_field=result_item_field,
+            console=console,
+        )
+    if args.json_out:
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps(result_obj.to_trace_dict(), indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        console.print(f"[dim]Trace JSON saved to {out_path}[/dim]")
+    if args.html_out:
+        html_path = export_run_html(result_obj, Path(args.html_out))
+        console.print(f"[dim]HTML waterfall report saved to {html_path}[/dim]")
 
 
 def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
@@ -81,26 +139,42 @@ def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
     pipeline = preset.build_pipeline()
     task = args.task or preset.default_task
 
-    result = pipeline.run(task, provider=provider)
-    render_run_waterfall(result, console=console)
-    if args.diff:
-        render_patch_diff(
-            result,
-            stage_id=preset.stage_id,
-            item_field=preset.item_field,
-            console=console,
-        )
-    if args.json_out:
-        out_path = Path(args.json_out)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(
-            json.dumps(result.to_trace_dict(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        console.print(f"[dim]Trace JSON saved to {out_path}[/dim]")
-    if args.html_out:
-        html_path = export_run_html(result, Path(args.html_out))
-        console.print(f"[dim]HTML waterfall report saved to {html_path}[/dim]")
+    if args.async_mode:
+        result = asyncio.run(pipeline.arun(task, provider=provider, parallel_patches=True))
+    else:
+        result = pipeline.run(task, provider=provider)
+
+    _export_outputs(
+        args,
+        result_stage_id=preset.stage_id,
+        result_item_field=preset.item_field,
+        result_obj=result,
+        console=console,
+    )
+    return 0
+
+
+def _cmd_run(args: argparse.Namespace, console: Console) -> int:
+    yaml_path = Path(args.pipeline_yaml)
+    if not yaml_path.exists():
+        console.print(f"[bold red]Error:[/bold red] Pipeline file not found: {yaml_path}")
+        return 1
+    provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
+    pipeline = load_pipeline_yaml(yaml_path)
+
+    if args.async_mode:
+        result = asyncio.run(pipeline.arun(args.task, provider=provider, parallel_patches=True))
+    else:
+        result = pipeline.run(args.task, provider=provider)
+
+    target = pipeline.review_target_stage
+    _export_outputs(
+        args,
+        result_stage_id=target.id if target else None,
+        result_item_field=target.item_field if target else None,
+        result_obj=result,
+        console=console,
+    )
     return 0
 
 
@@ -118,6 +192,22 @@ def _cmd_bench(args: argparse.Namespace, console: Console) -> int:
         md_path.write_text(export_benchmark_markdown(report), encoding="utf-8")
         console.print(f"[dim]Markdown benchmark saved to {md_path}[/dim]")
     return 0
+
+
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
+    return serve_stdio(provider)
+
+
+def _add_provider_flags(parser: argparse.ArgumentParser, *, default_provider: str = "mock") -> None:
+    parser.add_argument(
+        "--provider",
+        default=default_provider,
+        choices=PROVIDER_CHOICES,
+        help=f"Model provider (default: {default_provider}).",
+    )
+    parser.add_argument("--model", default=None, help="Optional single model ID override across tiers.")
+    parser.add_argument("--base-url", default=None, help="Optional base URL for OpenAI-compatible endpoints.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -141,14 +231,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Showcase preset to run (default: storyboard).",
     )
     demo_p.add_argument("--task", default=None, help="Custom task prompt overriding the preset default.")
+    _add_provider_flags(demo_p, default_provider="mock")
     demo_p.add_argument(
-        "--provider",
-        default="mock",
-        choices=["mock", "gemini", "openai", "anthropic"],
-        help="Model provider (default: mock for zero-key instant preview).",
+        "--async",
+        dest="async_mode",
+        action="store_true",
+        default=False,
+        help="Execute DAG waves and item patches asynchronously in parallel.",
     )
-    demo_p.add_argument("--model", default=None, help="Optional single model ID override across tiers.")
-    demo_p.add_argument("--base-url", default=None, help="Optional base URL for OpenAI-compatible endpoints.")
     demo_p.add_argument(
         "--diff",
         action=argparse.BooleanOptionalAction,
@@ -157,6 +247,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     demo_p.add_argument("--json-out", default=None, help="Optional path to export full JSON trace.")
     demo_p.add_argument("--html-out", default=None, help="Optional path to export standalone HTML report.")
+
+    run_p = subparsers.add_parser(
+        "run",
+        help="Execute any standalone declarative YAML pipeline (zero Python boilerplate required).",
+    )
+    run_p.add_argument("pipeline_yaml", help="Path to a YAML pipeline with inline output schemas.")
+    run_p.add_argument("--task", required=True, help="Task prompt to run through the pipeline.")
+    _add_provider_flags(run_p, default_provider="mock")
+    run_p.add_argument(
+        "--async",
+        dest="async_mode",
+        action="store_true",
+        default=False,
+        help="Execute DAG waves and item patches asynchronously in parallel.",
+    )
+    run_p.add_argument(
+        "--diff",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Show before/after diff for surgically patched items (default: enabled).",
+    )
+    run_p.add_argument("--json-out", default=None, help="Optional path to export full JSON trace.")
+    run_p.add_argument("--html-out", default=None, help="Optional path to export standalone HTML report.")
 
     bench_p = subparsers.add_parser(
         "bench",
@@ -170,15 +283,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Showcase preset to benchmark (default: storyboard).",
     )
     bench_p.add_argument("--task", default=None, help="Custom task prompt.")
-    bench_p.add_argument(
-        "--provider",
-        default="mock",
-        choices=["mock", "gemini", "openai", "anthropic"],
-        help="Model provider (default: mock).",
-    )
-    bench_p.add_argument("--model", default=None, help="Optional single model ID override.")
-    bench_p.add_argument("--base-url", default=None, help="Optional OpenAI-compatible base URL.")
+    _add_provider_flags(bench_p, default_provider="mock")
     bench_p.add_argument("--md-out", default=None, help="Optional path to export Markdown benchmark table.")
+
+    mcp_p = subparsers.add_parser(
+        "mcp",
+        help="Start a stdio MCP server exposing isolated_lead_review and run_yaml_pipeline tools.",
+    )
+    _add_provider_flags(mcp_p, default_provider="mock")
 
     return parser
 
@@ -186,12 +298,17 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    console = Console()
 
+    if args.command == "mcp":
+        return _cmd_mcp(args)
+
+    console = Console()
     if args.command == "list":
         return _cmd_list(console)
     if args.command == "demo":
         return _cmd_demo(args, console)
+    if args.command == "run":
+        return _cmd_run(args, console)
     if args.command == "bench":
         return _cmd_bench(args, console)
     parser.error(f"Unknown command: {args.command}")
