@@ -67,6 +67,9 @@ Issues = "https://github.com/zh683/thinkshift/issues"
 [tool.hatch.build.targets.wheel]
 packages = ["src/thinkshift"]
 
+[tool.hatch.build]
+artifacts = ["src/thinkshift/examples/*.yaml"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

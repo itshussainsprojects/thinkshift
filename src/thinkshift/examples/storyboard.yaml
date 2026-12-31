@@ -1,0 +1,76 @@
+name: short-film-storyboard
+
+global_invariants:
+  - Setting stays strictly in a stormy blackout night harbor — never switch to daylight.
+  - Protagonist Mina wears a drenched yellow raincoat and carries a dented brass lantern.
+  - Ending resolves via the ferry answering Mina's manual Morse signal across the breakwater.
+
+stages:
+  - id: beat_sheet
+    role: Story Architect
+    effort: low
+    mode: divergent
+    prompt: Break the premise into 4 tight dramatic beats with continuity anchors.
+    output_schema:
+      title: str
+      logline: str
+      beats:
+        type: list
+        item:
+          beat_number: int
+          name: str
+          summary: str
+
+  - id: script
+    role: Screenwriter
+    effort: medium
+    depends_on: [beat_sheet]
+    prompt: Expand beats into a crisp 3-scene shooting script.
+    output_schema:
+      title: str
+      scenes:
+        type: list
+        item:
+          scene_number: int
+          heading: str
+          action: str
+          dialogue: str
+
+  - id: storyboard
+    role: Cinematographer
+    effort: medium
+    depends_on: [beat_sheet, script]
+    prompt: Translate the script into a 6-shot shootable storyboard.
+    item_field: shots
+    escalate_to: [high, max]
+    context_window: 1
+    output_schema:
+      title: str
+      total_duration_sec: float
+      shots:
+        type: list
+        item:
+          shot_number: int
+          framing: str
+          camera_move: str
+          visual: str
+          wardrobe_props: str
+          audio_cue: str
+          duration_sec: float
+
+review:
+  id: director_gate
+  role: Lead Film Director
+  target_stage: storyboard
+  effort: high
+  isolate_context: true
+  max_reworks: 2
+  min_score: 8.5
+  extra_context_stages: [beat_sheet, script]
+  checklist:
+    - id: continuity
+      description: Wardrobe, brass lantern, lighting, and night storm stay strictly consistent.
+    - id: emotional_arc
+      description: Preserve every beat and climax payoff without skipping conflict.
+    - id: camera_grammar
+      description: Framing and camera movements must be motivated and shootable.
