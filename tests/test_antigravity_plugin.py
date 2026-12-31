@@ -56,6 +56,30 @@ def test_workspace_antigravity_plugin_bundle_is_valid() -> None:
     skill_text = skill_path.read_text(encoding="utf-8")
     assert skill_text.startswith("---\n")
     assert "name: thinkshift" in skill_text
+    assert "Zero-Key Native Subagent Mode" in skill_text
+    assert "invoke_subagent" in skill_text
+
+
+def test_setup_antigravity_skill_only_install_omits_mcp_config(tmp_path: Path) -> None:
+    target_dir = tmp_path / "plugins" / "thinkshift"
+    # Pre-seed a stale mcp_config.json to verify --skill-only cleans it up
+    target_dir.mkdir(parents=True)
+    (target_dir / "mcp_config.json").write_text("{}", encoding="utf-8")
+
+    rc = cli_main(
+        [
+            "setup",
+            "antigravity",
+            "--install",
+            "--skill-only",
+            "--target-dir",
+            str(target_dir),
+        ]
+    )
+    assert rc == 0
+    assert (target_dir / "plugin.json").is_file()
+    assert (target_dir / "skills" / "thinkshift" / "SKILL.md").is_file()
+    assert not (target_dir / "mcp_config.json").exists()
 
 
 def test_setup_antigravity_local_install_creates_runnable_mcp_plugin(tmp_path: Path) -> None:

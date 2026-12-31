@@ -326,17 +326,21 @@ def _mcp_server_entry(
 
 def _install_antigravity_plugin(
     target_dir: Path,
-    mcp_entry: dict[str, Any],
+    mcp_entry: dict[str, Any] | None,
 ) -> Path:
-    """Install a self-contained Antigravity plugin bundle (plugin.json + mcp_config.json + SKILL.md)."""
+    """Install a self-contained Antigravity plugin bundle (plugin.json + SKILL.md + optional mcp_config.json)."""
     skill_dir = target_dir / "skills" / "thinkshift"
     skill_dir.mkdir(parents=True, exist_ok=True)
     (target_dir / "plugin.json").write_text(_load_plugin_asset("plugin.json"), encoding="utf-8")
-    (target_dir / "mcp_config.json").write_text(
-        json.dumps({"mcpServers": {"thinkshift": mcp_entry}}, indent=2) + "\n",
-        encoding="utf-8",
-    )
     (skill_dir / "SKILL.md").write_text(_load_plugin_asset("SKILL.md"), encoding="utf-8")
+    mcp_path = target_dir / "mcp_config.json"
+    if mcp_entry is not None:
+        mcp_path.write_text(
+            json.dumps({"mcpServers": {"thinkshift": mcp_entry}}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    elif mcp_path.exists():
+        mcp_path.unlink()
     return target_dir
 
 
@@ -345,6 +349,7 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
     provider = args.provider
     local = bool(getattr(args, "local", False))
     install = bool(getattr(args, "install", False))
+    skill_only = bool(getattr(args, "skill_only", False))
     model = getattr(args, "model", None)
     base_url = getattr(args, "base_url", None)
 
@@ -383,18 +388,26 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
                 if raw_target
                 else Path.home() / ".gemini" / "config" / "plugins" / "thinkshift"
             )
-            _install_antigravity_plugin(dest, entry)
+            _install_antigravity_plugin(dest, None if skill_only else entry)
             console.print(f"[bold green]Installed Antigravity plugin to:[/bold green] {dest}\n")
             console.print("  • plugin.json")
-            console.print("  • mcp_config.json")
+            if not skill_only:
+                console.print("  • mcp_config.json")
             console.print("  • skills/thinkshift/SKILL.md\n")
-            if env_var:
+            if skill_only:
                 console.print(
-                    f"[bold]API Key:[/bold] ensure `{env_var}` is set in your environment "
-                    f'(or add `"env": {{"{env_var}": "..."}}` inside `{dest / "mcp_config.json"}`).'
+                    "[bold]Zero-Key Mode:[/bold] No API key or MCP server required — "
+                    "ThinkShift runs directly using Antigravity's built-in subagents and quota."
+                )
+            elif env_var:
+                console.print(
+                    f"[bold]API Key (optional for MCP):[/bold] set `{env_var}` in your environment "
+                    f'(or add `"env": {{"{env_var}": "..."}}` inside `{dest / "mcp_config.json"}`). '
+                    "Without a key, the bundled Skill automatically falls back to Antigravity's "
+                    "zero-key native subagent mode."
                 )
             console.print(
-                "[dim]Antigravity discovers plugins automatically; if the MCP tools don't "
+                "[dim]Antigravity discovers plugins automatically; if MCP tools don't "
                 "appear immediately, reload in Additional Options (...) → MCP Servers.[/dim]"
             )
             return 0
@@ -405,16 +418,18 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
         )
         console.print(
             "Opening this repository in Antigravity auto-discovers `.agents/plugins/thinkshift/` "
-            "(Plugin + MCP + Skill).\n"
-            "To install globally across all workspaces (or use your local Python checkout without `uvx`):\n"
-            f"  thinkshift setup antigravity --provider {provider} --local --install\n"
+            "(works zero-key via native subagents, plus optional MCP review gate).\n"
+            "To install globally across all workspaces:\n"
+            "  thinkshift setup antigravity --install --skill-only             # zero-key native subagents\n"
+            f"  thinkshift setup antigravity --provider {provider} --local --install  # skill + local MCP server\n"
         )
         console.print("[bold]Or merge into ~/.gemini/config/mcp_config.json:[/bold]\n")
         console.print(json.dumps(cfg, indent=2))
         if env_var:
             console.print(
                 f'\n[dim]Tip: if GUI Antigravity does not inherit your shell env, add '
-                f'`"env": {{"{env_var}": "..."}}` to the `thinkshift` server entry.[/dim]'
+                f'`"env": {{"{env_var}": "..."}}` to the `thinkshift` server entry '
+                f"(or use `--provider ollama` / `--skill-only` for zero API keys).[/dim]"
             )
         return 0
 
@@ -551,7 +566,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--install",
         action="store_true",
         default=False,
-        help="Install the Antigravity plugin bundle (`plugin.json`, `mcp_config.json`, `SKILL.md`) globally.",
+        help="Install the Antigravity plugin bundle (`plugin.json`, `SKILL.md`, and `mcp_config.json`) globally.",
+    )
+    setup_p.add_argument(
+        "--skill-only",
+        action="store_true",
+        default=False,
+        help="With `--install`, install only `plugin.json` + `SKILL.md` (zero-key native subagent mode, no MCP server).",
     )
     setup_p.add_argument(
         "--target-dir",

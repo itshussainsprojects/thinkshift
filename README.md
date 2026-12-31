@@ -193,11 +193,12 @@ thinkshift demo storyboard --provider codex --async
 GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
 ```
 
-### 2. Attach ThinkShift inside Antigravity & Codex CLI (Plugin + Skill + MCP Review Gate)
-- **Antigravity Workspace Plugin (Auto-Discovered)**: [`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) bundles `plugin.json`, `mcp_config.json`, and `skills/thinkshift/SKILL.md`, so opening the repo in Antigravity automatically recognizes both the MCP server and the Skill.
+### 2. Attach ThinkShift inside Antigravity & Codex CLI (Zero-Key Subagent Plugin + Optional MCP Gate)
+- **Antigravity Workspace Plugin (Auto-Discovered, Zero API Keys Required)**: [`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) bundles `plugin.json`, `skills/thinkshift/SKILL.md`, and `mcp_config.json`. Opening the repo in Antigravity works **immediately without any API key** by running ThinkShift's isolated `pro` Lead Reviewer & surgical patch loop via Antigravity's native subagents (and seamlessly uses MCP when a provider key or Ollama is configured).
 - **One-command global install / setup CLI**:
   ```bash
-  thinkshift setup antigravity --provider gemini --local --install  # installs ~/.gemini/config/plugins/thinkshift/
+  thinkshift setup antigravity --install --skill-only               # zero-key native subagent plugin (no API key)
+  thinkshift setup antigravity --provider gemini --local --install  # full plugin + local MCP server
   thinkshift setup codex --provider openai                          # codex mcp add + ~/.codex/config.toml
   ```
 - Full guides & drop-in config files: [`integrations/codex/`](./integrations/codex/) · [`integrations/antigravity/`](./integrations/antigravity/)
