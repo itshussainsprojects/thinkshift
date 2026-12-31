@@ -193,12 +193,12 @@ thinkshift demo storyboard --provider codex --async
 GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
 ```
 
-### 2. 把 ThinkShift 接进 Codex CLI 与 Antigravity（Skill + MCP 评审门）
-- **可移植 Skill**：[`.agents/skills/thinkshift/SKILL.md`](./.agents/skills/thinkshift/SKILL.md)（Antigravity 工作区自动发现；可安装到 `~/.codex/skills/thinkshift/SKILL.md` 供 Codex 使用）。
-- **一条命令生成配置**：
+### 2. 把 ThinkShift 接进 Antigravity 与 Codex CLI（Plugin + Skill + MCP 评审门）
+- **Antigravity 工作区插件（开箱自动识别）**：[`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) 打包了 `plugin.json`、`mcp_config.json` 与 `skills/thinkshift/SKILL.md`，下载仓库并在 Antigravity 中打开即可自动识别为包含 MCP Server 与 Skill 的完整插件。
+- **一条命令全局安装 / 生成配置**：
   ```bash
-  thinkshift setup codex --provider openai        # codex mcp add + ~/.codex/config.toml
-  thinkshift setup antigravity --provider gemini  # ~/.gemini/config/mcp_config.json
+  thinkshift setup antigravity --provider gemini --local --install  # 安装到 ~/.gemini/config/plugins/thinkshift/
+  thinkshift setup codex --provider openai                          # codex mcp add + ~/.codex/config.toml
   ```
 - 完整指南与即插即用配置：[`integrations/codex/`](./integrations/codex/) · [`integrations/antigravity/`](./integrations/antigravity/)
 

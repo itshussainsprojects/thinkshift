@@ -9,6 +9,7 @@ import sys
 from collections.abc import Sequence
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from rich import box
 from rich.console import Console
@@ -237,12 +238,68 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
     return serve_stdio(provider)
 
 
-def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
-    target = args.agent.lower()
-    provider = args.provider
-    extra = "gemini" if provider in ("gemini", "antigravity") else (
-        "anthropic" if provider == "anthropic" else (
-            "openai" if provider in ("openai", "deepseek", "ollama", "openrouter") else ""
+_PROVIDER_API_KEY_ENV: dict[str, str] = {
+    "gemini": "GEMINI_API_KEY",
+    "antigravity": "GEMINI_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+}
+
+
+def _load_plugin_asset(filename: str) -> str:
+    """Load plugin.json or SKILL.md from wheel assets or the repo's workspace plugin."""
+    try:
+        bundled = resources.files("thinkshift").joinpath("assets", filename)
+        if bundled.is_file():
+            return bundled.read_text(encoding="utf-8")
+    except (FileNotFoundError, ModuleNotFoundError):
+        pass
+
+    repo_plugin_dir = Path(__file__).resolve().parents[2] / ".agents" / "plugins" / "thinkshift"
+    rel = Path(filename) if filename == "plugin.json" else Path("skills") / "thinkshift" / filename
+    candidate = repo_plugin_dir / rel
+    if candidate.is_file():
+        return candidate.read_text(encoding="utf-8")
+
+    if filename == "plugin.json":
+        return json.dumps(
+            {
+                "name": "thinkshift",
+                "displayName": "ThinkShift",
+                "description": (
+                    "Tiered thinking-effort multi-agent orchestration and "
+                    "context-isolated lead-model review gates via MCP."
+                ),
+            },
+            indent=2,
+        ) + "\n"
+    return (
+        "---\n"
+        "name: thinkshift\n"
+        "description: Run ThinkShift isolated lead reviews and YAML pipelines via MCP.\n"
+        "---\n\n"
+        "# ThinkShift\n\n"
+        "Invoke `isolated_lead_review`, `run_yaml_pipeline`, or `list_effort_tiers` "
+        "from the connected `thinkshift` MCP server.\n"
+    )
+
+
+def _mcp_server_entry(
+    provider: str,
+    *,
+    local: bool = False,
+    model: str | None = None,
+    base_url: str | None = None,
+) -> dict[str, Any]:
+    extra = (
+        "gemini"
+        if provider in ("gemini", "antigravity")
+        else (
+            "anthropic"
+            if provider == "anthropic"
+            else ("openai" if provider in ("openai", "deepseek", "ollama", "openrouter") else "")
         )
     )
     pkg_spec = (
@@ -250,38 +307,115 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
         if extra
         else "git+https://github.com/zh683/thinkshift"
     )
+    tail: list[str] = ["mcp", "--provider", provider]
+    if model:
+        tail.extend(["--model", model])
+    if base_url:
+        tail.extend(["--base-url", base_url])
+
+    if local:
+        return {
+            "command": sys.executable,
+            "args": ["-m", "thinkshift", *tail],
+        }
+    return {
+        "command": "uvx",
+        "args": ["--from", pkg_spec, "thinkshift", *tail],
+    }
+
+
+def _install_antigravity_plugin(
+    target_dir: Path,
+    mcp_entry: dict[str, Any],
+) -> Path:
+    """Install a self-contained Antigravity plugin bundle (plugin.json + mcp_config.json + SKILL.md)."""
+    skill_dir = target_dir / "skills" / "thinkshift"
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "plugin.json").write_text(_load_plugin_asset("plugin.json"), encoding="utf-8")
+    (target_dir / "mcp_config.json").write_text(
+        json.dumps({"mcpServers": {"thinkshift": mcp_entry}}, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (skill_dir / "SKILL.md").write_text(_load_plugin_asset("SKILL.md"), encoding="utf-8")
+    return target_dir
+
+
+def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
+    target = args.agent.lower()
+    provider = args.provider
+    local = bool(getattr(args, "local", False))
+    install = bool(getattr(args, "install", False))
+    model = getattr(args, "model", None)
+    base_url = getattr(args, "base_url", None)
+
+    entry = _mcp_server_entry(provider, local=local, model=model, base_url=base_url)
+    env_var = _PROVIDER_API_KEY_ENV.get(provider)
 
     if target == "codex":
-        console.print("[bold]Codex CLI — Register ThinkShift MCP Review Gate[/bold]\n")
-        console.print(
-            f"  codex mcp add thinkshift -- uvx --from \"{pkg_spec}\" thinkshift mcp --provider {provider}\n"
+        if install:
+            console.print(
+                "[yellow]--install is currently supported for Antigravity plugins; "
+                "printing Codex setup commands instead.[/yellow]\n"
+            )
+        cmd_str = " ".join(
+            f'"{part}"' if " " in part else part for part in [entry["command"], *entry["args"]]
         )
+        console.print("[bold]Codex CLI — Register ThinkShift MCP Review Gate[/bold]\n")
+        console.print(f"  codex mcp add thinkshift -- {cmd_str}\n")
         console.print("[bold]Or add to ~/.codex/config.toml:[/bold]\n")
+        args_toml = ", ".join(json.dumps(a) for a in entry["args"])
         console.print(
             "[mcp_servers.thinkshift]\n"
-            'command = "uvx"\n'
-            f'args = ["--from", "{pkg_spec}", "thinkshift", "mcp", "--provider", "{provider}"]\n'
+            f'command = {json.dumps(entry["command"])}\n'
+            f"args = [{args_toml}]\n"
         )
         console.print(
-            "[bold]Install Skill:[/bold] copy `.agents/skills/thinkshift/SKILL.md` into `~/.codex/skills/thinkshift/SKILL.md`"
+            "[bold]Install Skill:[/bold] copy `.agents/plugins/thinkshift/skills/thinkshift/SKILL.md` "
+            "into `~/.codex/skills/thinkshift/SKILL.md`"
         )
         return 0
 
     if target == "antigravity":
-        cfg = {
-            "mcpServers": {
-                "thinkshift": {
-                    "command": "uvx",
-                    "args": ["--from", pkg_spec, "thinkshift", "mcp", "--provider", provider],
-                }
-            }
-        }
-        console.print("[bold]Antigravity — Add to ~/.gemini/config/mcp_config.json:[/bold]\n")
-        console.print(json.dumps(cfg, indent=2))
+        if install:
+            raw_target = getattr(args, "target_dir", None)
+            dest = (
+                Path(raw_target).expanduser()
+                if raw_target
+                else Path.home() / ".gemini" / "config" / "plugins" / "thinkshift"
+            )
+            _install_antigravity_plugin(dest, entry)
+            console.print(f"[bold green]Installed Antigravity plugin to:[/bold green] {dest}\n")
+            console.print("  • plugin.json")
+            console.print("  • mcp_config.json")
+            console.print("  • skills/thinkshift/SKILL.md\n")
+            if env_var:
+                console.print(
+                    f"[bold]API Key:[/bold] ensure `{env_var}` is set in your environment "
+                    f'(or add `"env": {{"{env_var}": "..."}}` inside `{dest / "mcp_config.json"}`).'
+                )
+            console.print(
+                "[dim]Antigravity discovers plugins automatically; if the MCP tools don't "
+                "appear immediately, reload in Additional Options (...) → MCP Servers.[/dim]"
+            )
+            return 0
+
+        cfg = {"mcpServers": {"thinkshift": entry}}
         console.print(
-            "\n[bold]Skill Auto-Discovery:[/bold] Antigravity automatically discovers `.agents/skills/thinkshift/SKILL.md` "
-            "in any workspace (or copy it into `~/.gemini/config/skills/thinkshift/SKILL.md` globally)."
+            "[bold]Antigravity — Workspace Auto-Discovery or Global Plugin Install[/bold]\n"
         )
+        console.print(
+            "Opening this repository in Antigravity auto-discovers `.agents/plugins/thinkshift/` "
+            "(Plugin + MCP + Skill).\n"
+            "To install globally across all workspaces (or use your local Python checkout without `uvx`):\n"
+            f"  thinkshift setup antigravity --provider {provider} --local --install\n"
+        )
+        console.print("[bold]Or merge into ~/.gemini/config/mcp_config.json:[/bold]\n")
+        console.print(json.dumps(cfg, indent=2))
+        if env_var:
+            console.print(
+                f'\n[dim]Tip: if GUI Antigravity does not inherit your shell env, add '
+                f'`"env": {{"{env_var}": "..."}}` to the `thinkshift` server entry.[/dim]'
+            )
         return 0
 
     raise ValueError(f"Unsupported setup target '{target}'.")
@@ -398,7 +532,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     setup_p = subparsers.add_parser(
         "setup",
-        help="Print copy-paste MCP + Skill installation snippets for Codex CLI or Antigravity.",
+        help="Print or install MCP + Skill configuration for Codex CLI or Antigravity.",
     )
     setup_p.add_argument("agent", choices=["codex", "antigravity"], help="Target host agent.")
     setup_p.add_argument(
@@ -407,6 +541,25 @@ def build_parser() -> argparse.ArgumentParser:
         choices=PROVIDER_CHOICES,
         help="Backing provider used by the ThinkShift MCP review gate (default: gemini).",
     )
+    setup_p.add_argument(
+        "--local",
+        action="store_true",
+        default=False,
+        help="Use the current Python executable (`python -m thinkshift mcp ...`) instead of `uvx`.",
+    )
+    setup_p.add_argument(
+        "--install",
+        action="store_true",
+        default=False,
+        help="Install the Antigravity plugin bundle (`plugin.json`, `mcp_config.json`, `SKILL.md`) globally.",
+    )
+    setup_p.add_argument(
+        "--target-dir",
+        default=None,
+        help="Custom destination directory for `--install` (defaults to ~/.gemini/config/plugins/thinkshift).",
+    )
+    setup_p.add_argument("--model", default=None, help="Optional single model ID override for the MCP server.")
+    setup_p.add_argument("--base-url", default=None, help="Optional base URL for OpenAI-compatible endpoints.")
 
     return parser
 

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "thinkshift": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git",
+        "thinkshift",
+        "mcp",
+        "--provider",
+        "gemini"
+      ]
+    }
+  }
+}
