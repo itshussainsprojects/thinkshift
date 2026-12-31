@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-label="ThinkShift — Tiered Thinking-Effort Multi-Agent Orchestrator">
+  <defs>
+    <pattern id="ts-dots-d" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.95" fill="#e4e4e7" fill-opacity="0.13" />
+    </pattern>
+    <clipPath id="ts-clip-d">
+      <rect x="2" y="2" width="872" height="232" rx="16" />
+    </clipPath>
+    <style>
+      @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+      .flow { stroke-dasharray: 4 4; animation: dashFlow 1.4s linear infinite; }
+    </style>
+  </defs>
+
+  <rect x="6" y="6" width="872" height="232" rx="16" fill="#27272a" />
+  <g clip-path="url(#ts-clip-d)">
+    <rect x="2" y="2" width="872" height="232" fill="#121316" />
+    <rect x="2" y="2" width="872" height="232" fill="url(#ts-dots-d)" />
+  </g>
+  <rect x="2" y="2" width="872" height="232" rx="16" fill="none" stroke="#e4e4e7" stroke-opacity="0.72" stroke-width="1.6" />
+
+  <!-- Pill -->
+  <rect x="36" y="28" width="248" height="24" rx="12" fill="#1c1e22" stroke="#d4d4d8" stroke-opacity="0.55" stroke-width="1.2" />
+  <circle cx="51" cy="40" r="3.2" fill="#fafafa" />
+  <text x="63" y="44" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">tiered thinking · isolated lead review</text>
+
+  <!-- Title -->
+  <text x="36" y="106" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <tspan fill="#fafafa" font-size="48" font-weight="800" letter-spacing="-1.4">ThinkShift</tspan>
+    <tspan fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="14" font-weight="500" dx="10">v0.1</tspan>
+  </text>
+  <path d="M 36 115 Q 92 110 148 115 T 258 113" fill="none" stroke="#fafafa" stroke-opacity="0.82" stroke-width="2.2" stroke-linecap="round" />
+
+  <text x="38" y="144" fill="#f4f4f5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600">Shift thinking effort per stage — escalate only on reject.</text>
+  <text x="38" y="166" fill="#a1a1aa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5">Surgical item-level rework with zero-leak lead-model gates.</text>
+
+  <!-- CLI snippet -->
+  <rect x="36" y="182" width="388" height="30" rx="8" fill="#18191d" stroke="#52525b" stroke-width="1.2" />
+  <text x="50" y="201" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5">
+    <tspan fill="#fafafa" font-weight="700">$</tspan>
+    <tspan fill="#e4e4e7"> uvx thinkshift </tspan>
+    <tspan fill="#fafafa" font-weight="700">demo storyboard</tspan>
+  </text>
+
+  <!-- Right Gearbox Architecture Card -->
+  <rect x="466" y="34" width="378" height="178" rx="12" fill="#27272a" />
+  <rect x="462" y="30" width="378" height="178" rx="12" fill="#18191d" stroke="#d4d4d8" stroke-opacity="0.7" stroke-width="1.5" />
+
+  <circle cx="481" cy="48" r="3.4" fill="none" stroke="#a1a1aa" stroke-width="1.2" />
+  <circle cx="493" cy="48" r="3.4" fill="none" stroke="#a1a1aa" stroke-width="1.2" />
+  <circle cx="505" cy="48" r="3.4" fill="#fafafa" />
+  <text x="521" y="52" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" letter-spacing="0.8">EFFORT SHIFT LOOP</text>
+  <line x1="463" y1="62" x2="839" y2="62" stroke="#3f3f46" stroke-width="1" stroke-dasharray="3 3" />
+
+  <!-- Row 1: LOW -> MED -> LEAD QA -->
+  <rect x="480" y="78" width="84" height="36" rx="7" fill="#121316" stroke="#a1a1aa" stroke-width="1.2" />
+  <text x="522" y="94" text-anchor="middle" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">STAGE 1</text>
+  <text x="522" y="108" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">LOW</text>
+
+  <line x1="564" y1="96" x2="588" y2="96" stroke="#e4e4e7" stroke-width="1.4" class="flow" />
+  <polygon points="592,96 585,92.5 585,99.5" fill="#e4e4e7" />
+
+  <rect x="594" y="78" width="96" height="36" rx="7" fill="#121316" stroke="#d4d4d8" stroke-width="1.3" />
+  <text x="642" y="94" text-anchor="middle" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">DRAFT</text>
+  <text x="642" y="108" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">MEDIUM</text>
+
+  <line x1="690" y1="96" x2="714" y2="96" stroke="#e4e4e7" stroke-width="1.4" class="flow" />
+  <polygon points="718,96 711,92.5 711,99.5" fill="#e4e4e7" />
+
+  <rect x="720" y="78" width="102" height="36" rx="7" fill="#fafafa" stroke="#fafafa" stroke-width="1.4" />
+  <text x="771" y="94" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">LEAD REVIEW</text>
+  <text x="771" y="108" text-anchor="middle" fill="#121316" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">HIGH (ISO)</text>
+
+  <!-- Reject -> Targeted Patch Escalation -->
+  <line x1="771" y1="114" x2="771" y2="144" stroke="#e4e4e7" stroke-width="1.4" class="flow" />
+  <polygon points="771,148 767.5,141 774.5,141" fill="#e4e4e7" />
+
+  <rect x="594" y="150" width="228" height="38" rx="7" fill="#27272a" stroke="#fafafa" stroke-width="1.4" />
+  <text x="708" y="166" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">REJECT ONLY shots[2,4] → TARGETED PATCH</text>
+  <text x="708" y="181" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="700">⚡ ESCALATE: MED → HIGH</text>
+
+  <path d="M 594 169 L 534 169 Q 522 169 522 157 L 522 120" fill="none" stroke="#a1a1aa" stroke-width="1.3" class="flow" />
+  <polygon points="522,116 518.5,123 525.5,123" fill="#a1a1aa" />
+</svg>

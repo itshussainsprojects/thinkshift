@@ -1,0 +1,48 @@
+name: short-film-storyboard
+
+stages:
+  - id: beat_sheet
+    role: Story Architect
+    effort: low
+    prompt: >
+      Break the film premise into 4 tight dramatic beats establishing setting,
+      wardrobe/props continuity anchors, rising crisis, and emotional payoff.
+    output_schema: BeatSheet
+
+  - id: script
+    role: Screenwriter
+    effort: medium
+    depends_on: [beat_sheet]
+    prompt: >
+      Expand the beat sheet into a crisp 3-scene shooting script with vivid
+      action lines and sparse, high-tension dialogue.
+    output_schema: Script
+
+  - id: storyboard
+    role: Cinematographer
+    effort: medium
+    depends_on: [beat_sheet, script]
+    prompt: >
+      Translate the script into a 6-shot shootable storyboard with framing,
+      camera movement, visual description, wardrobe/props anchors, and audio cues.
+    output_schema: Storyboard
+    item_field: shots
+    escalate_to: [high, max]
+    context_window: 1
+
+review:
+  id: director_gate
+  role: Lead Film Director
+  target_stage: storyboard
+  effort: high
+  isolate_context: true
+  max_reworks: 2
+  min_score: 8.5
+  extra_context_stages: [beat_sheet, script]
+  checklist:
+    - id: continuity
+      description: Wardrobe, key props, lighting, and storm/time-of-day must stay consistent across consecutive shots.
+    - id: emotional_arc
+      description: Shots must preserve every script beat and climax payoff without skipping conflict.
+    - id: camera_grammar
+      description: Framing and camera movements must be motivated, shootable, and match scene tone.

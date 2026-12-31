@@ -1,0 +1,33 @@
+name: api-spec-review
+
+stages:
+  - id: requirements
+    role: Product Analyst
+    effort: low
+    prompt: Extract core entities and non-functional reliability rules for the service.
+    output_schema: RequirementsSpec
+
+  - id: api_spec
+    role: Backend Engineer
+    effort: medium
+    depends_on: [requirements]
+    prompt: Draft the v1 REST endpoints satisfying all functional and reliability rules.
+    output_schema: ApiSpec
+    item_field: endpoints
+    escalate_to: [high, max]
+    context_window: 1
+
+review:
+  id: architect_gate
+  role: Principal API Architect
+  target_stage: api_spec
+  effort: high
+  isolate_context: true
+  max_reworks: 2
+  min_score: 8.5
+  extra_context_stages: [requirements]
+  checklist:
+    - id: idempotency
+      description: Every POST endpoint that moves money must enforce idempotency_required=True.
+    - id: pagination
+      description: Every collection GET endpoint must specify bounded cursor pagination.

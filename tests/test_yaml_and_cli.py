@@ -1,0 +1,63 @@
+"""Tests for declarative YAML loading, CLI commands, and HTML/Markdown/JSON exporters."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from thinkshift import load_pipeline_yaml
+from thinkshift.cli import main as cli_main
+from thinkshift.demos import (
+    API_SPEC_SCHEMAS,
+    DEFAULT_API_SPEC_TASK,
+    DEFAULT_STORYBOARD_TASK,
+    STORYBOARD_SCHEMAS,
+)
+from thinkshift.providers import MockProvider
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_load_and_run_storyboard_yaml() -> None:
+    yaml_path = REPO_ROOT / "examples" / "short_film_storyboard" / "pipeline.yaml"
+    pipeline = load_pipeline_yaml(yaml_path, schemas=STORYBOARD_SCHEMAS)
+    result = pipeline.run(DEFAULT_STORYBOARD_TASK, provider=MockProvider())
+    assert result.status == "approved"
+    assert result.rework_rounds == 1
+
+
+def test_load_and_run_api_spec_yaml() -> None:
+    yaml_path = REPO_ROOT / "examples" / "api_spec_review" / "pipeline.yaml"
+    pipeline = load_pipeline_yaml(yaml_path, schemas=API_SPEC_SCHEMAS)
+    result = pipeline.run(DEFAULT_API_SPEC_TASK, provider=MockProvider())
+    assert result.status == "approved"
+
+
+def test_cli_list_demo_and_bench_exports(tmp_path: Path) -> None:
+    assert cli_main(["list"]) == 0
+
+    json_out = tmp_path / "trace.json"
+    html_out = tmp_path / "report.html"
+    md_out = tmp_path / "bench.md"
+
+    assert (
+        cli_main(
+            [
+                "demo",
+                "storyboard",
+                "--json-out",
+                str(json_out),
+                "--html-out",
+                str(html_out),
+            ]
+        )
+        == 0
+    )
+    trace = json.loads(json_out.read_text(encoding="utf-8"))
+    assert trace["status"] == "approved"
+    assert trace["cost_savings_pct"] > 0
+    assert "ThinkShift" in html_out.read_text(encoding="utf-8")
+
+    assert cli_main(["bench", "storyboard", "--md-out", str(md_out)]) == 0
+    md_text = md_out.read_text(encoding="utf-8")
+    assert "| **thinkshift** | PASS |" in md_text
