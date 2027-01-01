@@ -18,6 +18,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
+from thinkshift.auto import prepare_auto
 from thinkshift.contracts import RunResult
 from thinkshift.demos import DEMO_PRESETS
 from thinkshift.effort import (
@@ -315,10 +316,17 @@ def _load_plugin_asset(filename: str) -> str:
     return sources[filename].read_text(encoding="utf-8")
 
 
-# Allow an in-place upgrade only from byte-equivalent stock 0.3.0 assets (LF normalized).
-_STOCK_030 = {
-    "SKILL.md": "03c3c57a9aa9388ba2e67b21ec65a9ba986e75f23d62fccd9537339198bd6af1",
-    "openai.yaml": "1270017507c32e6ce0827f6374c564eacce4775223ac87ec97b8df029526227f",
+# Upgrade only official previous files, normalized to LF.
+_STOCK_FILES = {
+    "SKILL.md": {
+        "03c3c57a9aa9388ba2e67b21ec65a9ba986e75f23d62fccd9537339198bd6af1",
+        "bd170a2291ccad463d6dcd1cf425c157790a21fc295d41e4bb73646ed99efcc9",
+    },
+    "openai.yaml": {
+        "1270017507c32e6ce0827f6374c564eacce4775223ac87ec97b8df029526227f",
+        "fe5464207efcbba9e661b235e490c74cdcc5ee6cec2643ae8dcc0a8287dcdaac",
+    },
+    "dispatch.py": {"1a1bc4807fc4d79d64285190937d69f48e03f4c39c3ec411f64f00b952d2643e"},
 }
 
 
@@ -339,7 +347,7 @@ def _install_skill(target: str, dest: Path) -> None:
             continue
         previous = path.read_text(encoding="utf-8")
         if previous != content:
-            if hashlib.sha256(previous.encode()).hexdigest() != _STOCK_030.get(path.name):
+            if hashlib.sha256(previous.encode()).hexdigest() not in _STOCK_FILES[path.name]:
                 raise FileExistsError(f"Local file differs at {path}. Back it up or use --target-dir.")
             upgrades.add(path)
     for path, content in files.items():
@@ -419,6 +427,38 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
     skill_only = bool(getattr(args, "skill_only", False))
     model = getattr(args, "model", None)
     base_url = getattr(args, "base_url", None)
+
+    if args.auto_mode:
+        if target != "codex" or args.target_dir or (install and args.auto_mode != "enable"):
+            console.print("Auto mode is for the default Codex install. Use status or disable alone.")
+            return 1
+        dest = Path.home() / ".agents" / "skills" / "thinkshift"
+        try:
+            mode = {"enable": True, "disable": False, "status": None}[args.auto_mode]
+            instructions, shadowed = prepare_auto(mode)
+            if mode is True:
+                if install:
+                    _install_skill(target, dest)
+                elif not (dest / "SKILL.md").is_file() or (dest / "SKILL.md").read_text(
+                    encoding="utf-8"
+                ) != _load_plugin_asset("SKILL.md"):
+                    console.print("Run thinkshift setup codex --install --auto first.")
+                    return 1
+            shadowed.save()
+            instructions.save()
+        except (OSError, ValueError) as exc:
+            console.print(f"Auto setup failed: {exc}", markup=False)
+            return 1
+        status = "enabled" if instructions.enabled else "disabled"
+        console.print(f"Automatic routing {status} in {instructions.path}", markup=False)
+        if shadowed.enabled:
+            console.print(f"Inactive block at {shadowed.path}. Use --no-auto to remove both.", markup=False)
+        if instructions.enabled and not (dest / "SKILL.md").is_file():
+            console.print("Skill missing. Run thinkshift setup codex --install --auto.")
+            return 1
+        if mode is not None:
+            console.print("Start a new Codex chat to load the updated instructions.")
+        return 0
 
     if target in _SKILL_ROOTS:
         dest = (
@@ -631,6 +671,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Install a native Agent Skill or print optional MCP configuration.",
     )
     setup_p.add_argument("agent", choices=[*_SKILL_ROOTS, "antigravity"], help="Target host agent.")
+    auto = setup_p.add_mutually_exclusive_group()
+    auto.add_argument("--auto", dest="auto_mode", action="store_const", const="enable",
+                      help="Enable automatic native delegation in user-wide Codex instructions.")
+    auto.add_argument("--no-auto", dest="auto_mode", action="store_const", const="disable",
+                      help="Remove just the ThinkShift routing block, keeping the skill.")
+    auto.add_argument("--auto-status", dest="auto_mode", action="store_const", const="status",
+                      help="Check Codex auto routing without writing files.")
     setup_p.add_argument(
         "--provider",
         default="gemini",
