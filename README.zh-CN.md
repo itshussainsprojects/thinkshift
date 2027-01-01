@@ -121,6 +121,14 @@ flowchart LR
 
 ---
 
+交互式 `thinkshift demo` 与 `thinkshift run` 命令会显示实时状态，
+包含当前波次、effort 档位与评审/返工轮次。重定向输出与 `--json-out`
+运行不显示实时指示。Python 调用方也可向 `Pipeline.run` 或
+`Pipeline.arun` 传入 `on_event=callback`；每个不可变的
+`PipelineEvent` 只含阶段 ID 与 effort 档位、波次与轮次编号，
+不含任务提示词或产物。回调在对应 provider 调用之前同步执行，
+包括返工后重跑的下游阶段。回调抛出的异常会中断本次运行。
+
 ## 零 Python 独立 YAML（`thinkshift run`）
 
 不用写 Pydantic 样板——直接在 YAML 里声明 `global_invariants` 与内联 `output_schema`（[`examples/short_film_storyboard/standalone.yaml`](./examples/short_film_storyboard/standalone.yaml)）：
