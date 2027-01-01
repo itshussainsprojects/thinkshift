@@ -121,6 +121,15 @@ flowchart LR
 
 ---
 
+Interactive `thinkshift demo` and `thinkshift run` commands show a live status
+with the active wave, effort tier, and review/rework round. Redirected output
+and `--json-out` runs omit the live indicator. Python callers can also pass
+`on_event=callback` to `Pipeline.run` or `Pipeline.arun`; each immutable
+`PipelineEvent` contains stage IDs and effort tiers, wave and round numbers,
+not task prompts or artifacts. The callback runs synchronously before the
+corresponding provider calls, including downstream stages re-run after rework.
+An exception raised by the callback aborts the run.
+
 ## Zero-Python Standalone YAML (`thinkshift run`)
 
 No Pydantic boilerplate needed — declare `global_invariants` and inline `output_schema` directly in YAML ([`examples/short_film_storyboard/standalone.yaml`](./examples/short_film_storyboard/standalone.yaml)):

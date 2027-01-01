@@ -8,6 +8,7 @@ import json
 import uuid
 from collections.abc import Callable, Sequence
 from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any, Literal, TypeVar, get_args, get_origin
 
 from pydantic import BaseModel, Field, create_model
@@ -58,6 +59,24 @@ def _group_adjacent(indices: Sequence[int], window: int) -> list[list[int]]:
         else:
             groups.append([idx])
     return groups
+
+
+@dataclass(frozen=True)
+class PipelineEvent:
+    """Metadata-only progress notification emitted before a wave, stage, or rework starts.
+
+    A synchronous wave can emit one event per stage; an async wave lists all
+    stages scheduled together. Review and rework events have no wave index.
+    """
+
+    phase: Literal["stage", "review", "rework"]
+    active: tuple[tuple[str, Effort], ...]
+    wave_index: int | None
+    wave_count: int
+    round_index: int
+
+
+EventCallback = Callable[[PipelineEvent], None]
 
 
 def _extract_item_model(schema: type[BaseModel], item_field: str) -> type[BaseModel] | None:
@@ -289,6 +308,7 @@ class Pipeline:
         effort_override: Effort | None,
         round_index: int,
         step_counter: int,
+        on_event: EventCallback | None,
     ) -> tuple[list[StepRecord], UsageStats, int]:
         """Re-run every stage downstream of a reworked review target.
 
@@ -298,8 +318,21 @@ class Pipeline:
         """
         records: list[StepRecord] = []
         usage = UsageStats()
+        wave_indices = {
+            stage.id: index for index, wave in enumerate(self._waves, 1) for stage in wave
+        }
         for stage in self._downstream_stages(target_stage.id):
             active_effort = effort_override or stage.effort
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        ((stage.id, active_effort),),
+                        wave_indices[stage.id],
+                        len(self._waves),
+                        round_index,
+                    )
+                )
             req = self._downstream_rerun_request(
                 stage,
                 task_input,
@@ -330,12 +363,26 @@ class Pipeline:
         effort_override: Effort | None,
         round_index: int,
         step_counter: int,
+        on_event: EventCallback | None,
     ) -> tuple[list[StepRecord], UsageStats, int]:
         """Async twin of _rerun_downstream (sequential in topological order)."""
         records: list[StepRecord] = []
         usage = UsageStats()
+        wave_indices = {
+            stage.id: index for index, wave in enumerate(self._waves, 1) for stage in wave
+        }
         for stage in self._downstream_stages(target_stage.id):
             active_effort = effort_override or stage.effort
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        ((stage.id, active_effort),),
+                        wave_indices[stage.id],
+                        len(self._waves),
+                        round_index,
+                    )
+                )
             req = self._downstream_rerun_request(
                 stage,
                 task_input,
@@ -961,6 +1008,7 @@ class Pipeline:
         effort_override: Effort | None = None,
         skip_review: bool = False,
         strategy_label: str = "thinkshift",
+        on_event: EventCallback | None = None,
     ) -> RunResult:
         """Synchronously execute the pipeline and return typed artifacts plus cost/savings telemetry."""
         run_id = uuid.uuid4().hex[:6]
@@ -971,8 +1019,21 @@ class Pipeline:
         total_usage = UsageStats()
         step_counter = 1
 
+        wave_indices = {
+            stage.id: index for index, wave in enumerate(self._waves, 1) for stage in wave
+        }
         for stage in self.stages:
             active_effort = effort_override or stage.effort
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        ((stage.id, active_effort),),
+                        wave_indices[stage.id],
+                        len(self._waves),
+                        0,
+                    )
+                )
             system_prompt, user_prompt = self._build_stage_prompts(stage, task_input, artifacts)
             req = ProviderRequest(
                 stage_id=stage.id,
@@ -1037,6 +1098,12 @@ class Pipeline:
         final_status: Literal["approved", "escalated_to_human", "completed"] = "escalated_to_human"
 
         for round_idx in range(review.max_reworks + 1):
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "review", ((review.id, review.effort),), None, len(self._waves), round_idx
+                    )
+                )
             rev_sys, rev_user = self._build_isolated_review_prompts(
                 review, target_stage, task_input, artifacts
             )
@@ -1123,6 +1190,7 @@ class Pipeline:
                             effort_override=effort_override,
                             round_index=rework_rounds,
                             step_counter=step_counter,
+                            on_event=on_event,
                         )
                         steps.extend(rerun_records)
                         total_usage = total_usage + rerun_usage
@@ -1131,6 +1199,16 @@ class Pipeline:
 
             rework_rounds += 1
             next_effort = ladder.effort_for_rework(rework_rounds)
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "rework",
+                        ((target_stage.id, next_effort),),
+                        None,
+                        len(self._waves),
+                        rework_rounds,
+                    )
+                )
             rework_issues = self._rework_issues(verdict, review)
             failing_indices = self._find_failing_indices(
                 target_stage, artifacts[target_stage.id], rework_issues
@@ -1210,10 +1288,10 @@ class Pipeline:
                 effort_override=effort_override,
                 round_index=rework_rounds,
                 step_counter=step_counter,
+                on_event=on_event,
             )
             steps.extend(rerun_records)
             total_usage = total_usage + rerun_usage
-
 
             current_stage_effort = next_effort
 
@@ -1247,6 +1325,7 @@ class Pipeline:
         skip_review: bool = False,
         strategy_label: str = "thinkshift",
         parallel_patches: bool = True,
+        on_event: EventCallback | None = None,
     ) -> RunResult:
         """Asynchronously execute independent DAG waves and parallel item patches.
 
@@ -1264,6 +1343,7 @@ class Pipeline:
                 skip_review=skip_review,
                 strategy_label=strategy_label,
                 parallel_patches=parallel_patches,
+                on_event=on_event,
             )
         finally:
             _ACTIVE_SEMAPHORE.reset(token)
@@ -1277,6 +1357,7 @@ class Pipeline:
         skip_review: bool,
         strategy_label: str,
         parallel_patches: bool,
+        on_event: EventCallback | None,
     ) -> RunResult:
         run_id = uuid.uuid4().hex[:6]
         artifacts: dict[str, BaseModel] = {}
@@ -1287,7 +1368,17 @@ class Pipeline:
         step_counter = 1
 
         # 1. Execute topological waves concurrently
-        for wave in self._waves:
+        for wave_index, wave in enumerate(self._waves, 1):
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "stage",
+                        tuple((stage.id, effort_override or stage.effort) for stage in wave),
+                        wave_index,
+                        len(self._waves),
+                        0,
+                    )
+                )
             wave_coros = []
             wave_efforts: list[Effort] = []
             for stage in wave:
@@ -1372,6 +1463,12 @@ class Pipeline:
         final_status: Literal["approved", "escalated_to_human", "completed"] = "escalated_to_human"
 
         for round_idx in range(review.max_reworks + 1):
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "review", ((review.id, review.effort),), None, len(self._waves), round_idx
+                    )
+                )
             rev_sys, rev_user = self._build_isolated_review_prompts(
                 review, target_stage, task_input, artifacts
             )
@@ -1458,6 +1555,7 @@ class Pipeline:
                             effort_override=effort_override,
                             round_index=rework_rounds,
                             step_counter=step_counter,
+                            on_event=on_event,
                         )
                         steps.extend(rerun_records)
                         total_usage = total_usage + rerun_usage
@@ -1466,6 +1564,16 @@ class Pipeline:
 
             rework_rounds += 1
             next_effort = ladder.effort_for_rework(rework_rounds)
+            if on_event is not None:
+                on_event(
+                    PipelineEvent(
+                        "rework",
+                        ((target_stage.id, next_effort),),
+                        None,
+                        len(self._waves),
+                        rework_rounds,
+                    )
+                )
             rework_issues = self._rework_issues(verdict, review)
             failing_indices = self._find_failing_indices(
                 target_stage, artifacts[target_stage.id], rework_issues
@@ -1546,6 +1654,7 @@ class Pipeline:
                 effort_override=effort_override,
                 round_index=rework_rounds,
                 step_counter=step_counter,
+                on_event=on_event,
             )
             steps.extend(rerun_records)
             total_usage = total_usage + rerun_usage

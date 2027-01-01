@@ -14,7 +14,9 @@ from typing import Any
 from rich import box
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
+from thinkshift.contracts import RunResult
 from thinkshift.demos import DEMO_PRESETS
 from thinkshift.effort import (
     ANTHROPIC_EFFORT,
@@ -23,6 +25,7 @@ from thinkshift.effort import (
     Effort,
     gemini_thinking_level,
 )
+from thinkshift.engine import EventCallback, Pipeline, PipelineEvent
 from thinkshift.mcp_server import serve_stdio
 from thinkshift.providers import (
     AnthropicProvider,
@@ -129,8 +132,6 @@ def _export_outputs(
     result_obj: object,
     console: Console,
 ) -> None:
-    from thinkshift.contracts import RunResult
-
     assert isinstance(result_obj, RunResult)
     render_run_waterfall(result_obj, console=console)
     if args.diff and result_stage_id and result_item_field:
@@ -153,16 +154,53 @@ def _export_outputs(
         console.print(f"[dim]HTML waterfall report saved to {html_path}[/dim]")
 
 
+def _progress_text(event: PipelineEvent) -> Text:
+    active = ", ".join(f"{stage} ({effort.short_label})" for stage, effort in event.active)
+    title = (
+        f"Wave {event.wave_index}/{event.wave_count}"
+        if event.phase == "stage"
+        else f"{event.phase.capitalize()} · round {event.round_index}"
+    )
+    return Text(f"{title}: {active}")
+
+
+def _run_with_progress(
+    pipeline: Pipeline,
+    task: str,
+    *,
+    provider: ModelProvider,
+    console: Console,
+    async_mode: bool,
+    json_out: str | None,
+) -> RunResult:
+    def execute(on_event: EventCallback | None = None) -> RunResult:
+        if async_mode:
+            return asyncio.run(
+                pipeline.arun(task, provider=provider, parallel_patches=True, on_event=on_event)
+            )
+        return pipeline.run(task, provider=provider, on_event=on_event)
+
+    # No live escape sequences in redirected output or JSON export runs.
+    if not console.is_terminal or json_out:
+        return execute()
+    with console.status("Preparing pipeline…") as status:
+        return execute(lambda event: status.update(_progress_text(event)))
+
+
 def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
     preset = DEMO_PRESETS[args.preset]
     provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
     pipeline = preset.build_pipeline()
     task = args.task or preset.default_task
 
-    if args.async_mode:
-        result = asyncio.run(pipeline.arun(task, provider=provider, parallel_patches=True))
-    else:
-        result = pipeline.run(task, provider=provider)
+    result = _run_with_progress(
+        pipeline,
+        task,
+        provider=provider,
+        console=console,
+        async_mode=args.async_mode,
+        json_out=args.json_out,
+    )
 
     _export_outputs(
         args,
@@ -201,10 +239,14 @@ def _cmd_run(args: argparse.Namespace, console: Console) -> int:
         return 1
     provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
 
-    if args.async_mode:
-        result = asyncio.run(pipeline.arun(args.task, provider=provider, parallel_patches=True))
-    else:
-        result = pipeline.run(args.task, provider=provider)
+    result = _run_with_progress(
+        pipeline,
+        args.task,
+        provider=provider,
+        console=console,
+        async_mode=args.async_mode,
+        json_out=args.json_out,
+    )
 
     target = pipeline.review_target_stage
     _export_outputs(

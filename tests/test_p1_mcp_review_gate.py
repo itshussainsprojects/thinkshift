@@ -19,7 +19,15 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from thinkshift import ChecklistRule, Pipeline, ReviewSpec, StageSpec, load_pipeline_yaml
+from thinkshift import (
+    ChecklistRule,
+    Effort,
+    Pipeline,
+    PipelineEvent,
+    ReviewSpec,
+    StageSpec,
+    load_pipeline_yaml,
+)
 from thinkshift.cli import build_parser
 from thinkshift.mcp_server import YAML_ROOT_ENV, handle_jsonrpc_message, serve_stdio
 from thinkshift.providers import (
@@ -359,6 +367,55 @@ def test_rework_of_non_terminal_target_reruns_downstream_async() -> None:
     result = asyncio.run(_chain_pipeline().arun("t", provider=provider))
     assert result.status == "approved"
     assert result.artifacts["last"].value == "last-based-on-V2"  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("async_mode", [False, True])
+@pytest.mark.parametrize("human_override", [False, True])
+def test_progress_reports_downstream_rerun_before_provider_call(
+    async_mode: bool, human_override: bool
+) -> None:
+    provider = MockProvider(handler=_chain_handler([]))
+    pipeline = _chain_pipeline(**({"max_reworks": 0} if human_override else {}))
+    if human_override:
+        pipeline.on_hitl = lambda _artifact, _verdict: _Out(value="V2")
+    events: list[tuple[int, PipelineEvent]] = []
+
+    def observe(event: PipelineEvent) -> None:
+        events.append((len(provider.requests), event))
+
+    if async_mode:
+        result = asyncio.run(
+            pipeline.arun("t", provider=provider, on_event=observe, effort_override=Effort.MAX)
+        )
+    else:
+        result = pipeline.run("t", provider=provider, on_event=observe, effort_override=Effort.MAX)
+
+    assert result.status == ("escalated_to_human" if human_override else "approved")
+    assert result.artifacts["last"].value == "last-based-on-V2"  # type: ignore[attr-defined]
+    downstream_call = next(
+        index for index, req in enumerate(provider.requests) if req.metadata.get("downstream_rerun")
+    )
+    assert events[-1 if human_override else -2] == (
+        downstream_call,
+        PipelineEvent("stage", (("last", Effort.MAX),), 3, 3, 0 if human_override else 1),
+    )
+
+
+@pytest.mark.parametrize("async_mode", [False, True])
+def test_downstream_event_exception_aborts_before_the_rerun(async_mode: bool) -> None:
+    pipeline = _chain_pipeline()
+    provider = MockProvider(handler=_chain_handler([]))
+
+    def observe(event: PipelineEvent) -> None:
+        if event.phase == "stage" and event.round_index == 1:
+            raise RuntimeError("stop before downstream rerun")
+
+    with pytest.raises(RuntimeError, match="stop before downstream rerun"):
+        if async_mode:
+            asyncio.run(pipeline.arun("t", provider=provider, on_event=observe))
+        else:
+            pipeline.run("t", provider=provider, on_event=observe)
+    assert not any(req.metadata.get("downstream_rerun") for req in provider.requests)
 
 
 def test_terminal_target_rework_does_not_rerun_anything_extra() -> None:
