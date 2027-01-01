@@ -115,7 +115,7 @@ Skill 默认最多允许**两个子代理并发、共八次调用、两轮修订
 
 <a id="研究基础为什么不全程高强度"></a>
 
-[阅读分工规则](./.agents/skills/thinkshift/SKILL.md) · [用 Python 3.11+ 离线核对记录](./examples/native-review/#reproduce-or-inspect) · [阅读设计依据](./docs/research.md)
+[阅读分工规则](./.agents/skills/thinkshift/SKILL.md) · [用 Python 3.11+ 离线核对记录](./examples/native-review/#reproduce-or-inspect) · [阅读设计依据](./docs/research.md) · [更新日志](./CHANGELOG.md)
 
 
 ## 证据与当前状态

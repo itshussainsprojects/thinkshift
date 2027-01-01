@@ -115,7 +115,7 @@ By default, the skill allows **two concurrent workers, eight calls total and two
 
 <a id="research-foundations-why-not-just-run-high-effort-everywhere"></a>
 
-[Read the routing rules](./.agents/skills/thinkshift/SKILL.md) · [Replay the record offline with Python 3.11+](./examples/native-review/#reproduce-or-inspect) · [Research behind the design](./docs/research.md)
+[Read the routing rules](./.agents/skills/thinkshift/SKILL.md) · [Replay the record offline with Python 3.11+](./examples/native-review/#reproduce-or-inspect) · [Research behind the design](./docs/research.md) · [Changelog](./CHANGELOG.md)
 
 
 ## Evidence and current status
