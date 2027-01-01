@@ -2,7 +2,7 @@
   "name": "thinkshift",
   "displayName": "ThinkShift",
   "version": "0.2.2",
-  "description": "Diverge Low, Converge High: tiered thinking-effort drafting, zero-leak isolated lead reviews, and surgical item patching — works zero-key via Antigravity subagents or via MCP.",
+  "description": "Review plans, release notes, specs and storyboards in your agent. Fix only items that break your rules. No separate model API key required.",
   "author": {
     "name": "Zeno",
     "url": "https://github.com/zh683"
@@ -10,8 +10,8 @@
   "homepage": "https://zh683.github.io/thinkshift",
   "repository": "https://github.com/zh683/thinkshift",
   "suggestedPrompts": [
-    "Use ThinkShift (zero-key subagent mode) to draft and isolated-review a 6-shot storyboard",
-    "Run an isolated ThinkShift lead review on my draft artifact and patch only failing items",
-    "List ThinkShift's cross-provider thinking-effort tiers"
+    "Use ThinkShift to check my release notes against the changelog and fix only unsupported claims.",
+    "Review the migration plan with ThinkShift. Flag steps missing a rollback plan.",
+    "Use ThinkShift to check continuity across shots and preserve approved scenes."
   ]
 }

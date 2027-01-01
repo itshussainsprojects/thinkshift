@@ -1,0 +1,40 @@
+name: release-notes
+global_invariants:
+  - Search is faster for everyone. Offline access is limited to Pro. CSV export is unchanged.
+  - Keep the three entries in the order search, offline access, CSV export.
+
+stages:
+  - id: brief
+    role: Product editor
+    effort: low
+    mode: divergent
+    prompt: Suggest two ways to describe these changes in everyday language.
+    output_schema:
+      angles: {type: list, item: str}
+
+  - id: notes
+    role: Release writer
+    effort: medium
+    depends_on: [brief]
+    prompt: Write one short sentence per entry using the product facts.
+    output_schema:
+      lines:
+        type: list
+        item: {text: str}
+    item_field: lines
+    escalate_to: [high, max]
+    context_window: 1
+
+review:
+  id: editor_gate
+  role: Fact checker
+  target_stage: notes
+  effort: high
+  isolate_context: true
+  max_reworks: 2
+  min_score: 8
+  checklist:
+    - id: eligibility
+      description: State explicitly that only Pro users have offline access.
+    - id: accuracy
+      description: Check all three lines against the product facts and required order.

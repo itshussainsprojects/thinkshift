@@ -10,9 +10,10 @@ This repository ships a complete Antigravity plugin bundle at [`.agents/plugins/
 - `skills/thinkshift/SKILL.md` — workflow skill supporting **Zero-Key Native Subagent Mode**
 - `mcp_config.json` — optional stdio MCP server (`thinkshift`)
 
-Opening this repository in Antigravity automatically discovers the **ThinkShift** plugin:
-- **Zero API keys needed**: The bundled Skill runs ThinkShift's full **Diverge Low (`flash`) → Context-Isolated Lead Review (fresh `pro` subagent with zero author history) → Surgical Item Patch** protocol directly on your signed-in Antigravity quota.
-- **Automatic MCP fallback**: If the `thinkshift` MCP server is connected with a configured provider key (or local Ollama), it can invoke `isolated_lead_review` and `run_yaml_pipeline` directly; if no API key is set, it seamlessly falls back to Zero-Key Native Subagent Mode.
+The bundled skill runs in the current agent. When permitted and available, a fresh
+reviewer checks the candidate without drafting history. Otherwise the agent reports
+a self-check. The optional MCP server is for explicitly requested provider-backed
+reviews and YAML runs. Installing with `--skill-only` omits the MCP server.
 
 ### Option B — One-Command Global Install (All Workspaces)
 

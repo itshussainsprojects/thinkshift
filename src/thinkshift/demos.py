@@ -1,14 +1,17 @@
-"""Built-in flagship showcases: Short-Film Storyboard (#1) and API Spec Review (#2)."""
+"""Built-in demos for writing, software design and storytelling."""
+
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib import resources
 
 from pydantic import BaseModel, Field
 
 from thinkshift.contracts import ChecklistRule, ReviewSpec, StageSpec
 from thinkshift.effort import Effort
 from thinkshift.engine import Pipeline
+from thinkshift.yaml_loader import load_pipeline_yaml
 
 
 # ---------------------------------------------------------------------------
@@ -246,6 +249,9 @@ class DemoPreset:
     item_field: str
 
     def build_pipeline(self) -> Pipeline:
+        if self.key == "release-notes":
+            source = resources.files("thinkshift").joinpath("examples", "release-notes.yaml")
+            return load_pipeline_yaml(source.read_text(encoding="utf-8"))
         if self.key == "storyboard":
             return build_storyboard_pipeline()
         if self.key == "api-spec":
@@ -254,6 +260,14 @@ class DemoPreset:
 
 
 DEMO_PRESETS: dict[str, DemoPreset] = {
+    "release-notes": DemoPreset(
+        key="release-notes",
+        title="Product Release Notes",
+        description="LOW angles -> MED draft -> HIGH fact check -> fix one inaccurate claim.",
+        default_task="Write three release notes for customers using the confirmed product facts.",
+        stage_id="notes",
+        item_field="lines",
+    ),
     "storyboard": DemoPreset(
         key="storyboard",
         title="Short-Film Script & Storyboard",

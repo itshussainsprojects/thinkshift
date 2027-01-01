@@ -1,0 +1,6 @@
+interface:
+  display_name: "ThinkShift"
+  short_description: "Check a draft against rules and fix only failing items"
+  default_prompt: "Use $thinkshift to check this draft against my requirements and fix only the failing items."
+policy:
+  allow_implicit_invocation: true

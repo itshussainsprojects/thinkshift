@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-    <img alt="ThinkShift — 低强度发散创造、高强度隔离收敛审查的多 Agent 编排引擎。" src="./assets/banner-dark.svg" width="100%" />
+    <img alt="ThinkShift · Review drafts and fix only failing items in your agent" src="./assets/banner-dark.svg" width="100%" />
   </picture>
 </p>
 
@@ -25,28 +25,58 @@
 
 <p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
-**ThinkShift** 是一个轻量 Python 运行时、CLI 和 MCP 评审门服务器，用于**双过程、分级思考强度的多 agent 编排**——核心依赖只有 3 个（`pydantic`、`pyyaml`、`rich`）。
+## 让正在用的 Agent 按要求逐条检查，只改出错的地方
 
-**低强度发散，高强度收敛（Diverge Low, Converge High）。** 每个阶段都跑最高推理强度，不只是浪费钱和延迟——近期研究表明，它还会把创意多样性压塌成僵硬的“推理单一文化”（reasoning monoculture），并触发 agent 过度思考。ThinkShift 让创意与构思阶段跑**低/中强度（`mode: divergent`）**，保留大胆、非套路的探索；产出经**上下文隔离的高强度主审（Lead Reviewer）**把关，强制执行 **`global_invariants`（全局不变量）**，只对被拒绝的条目**并行外科式修补并升级强度**——好的创意部分原样保留。
+**ThinkShift** 把起草、核对、局部修订和复查放进当前对话。给它一份草稿和几条规则，已经确认的内容就能原样保留。使用 [Agent Skill](./.agents/skills/thinkshift/SKILL.md) 无需另配模型 API Key，也不用运行 Python 或 MCP 服务。
 
-👉 **[在线交互 Trace 与 Diff 演示（零安装）](https://zh683.github.io/thinkshift)** · **[研究基础（9 篇论文）](./docs/research.md)**
+> **试一句** · “用 ThinkShift 核对这三条更新公告。只有 Pro 用户能离线使用，准确的句子请原样保留。”
 
----
+| 原稿 | 核对结果 |
+| --- | --- |
+| 所有用户的搜索速度都有提升。 | 原样保留 |
+| 所有用户均可离线使用。 | **仅 Pro 用户可离线使用。** |
+| CSV 导出方式不变。 | 原样保留 |
 
-## 10 秒上手（无需 API Key）
+[在线查看修改前后对比](https://zh683.github.io/thinkshift) · [查看 Skill](./.agents/skills/thinkshift/SKILL.md) · [了解 Python 和 MCP](#工作原理)
 
-通过 [`uvx`](https://docs.astral.sh/uv/) 直接从 GitHub 运行——不用克隆，不用 API key：
+### 在现有 Agent 里使用
 
-```bash
-# 1. 观看旗舰短片分镜流水线（LOW -> MED -> HIGH 隔离评审 -> 并行 MED->HIGH 修补）
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+**临时用一次**，把下面这句话连同草稿和规则发给能读取 GitHub 的 Agent。若无法打开链接，可直接粘贴 [Skill 正文](./.agents/skills/thinkshift/SKILL.md)。
 
-# 2. 运行内置的独立 YAML 示例（零 Python 代码，无需克隆仓库）
-uvx --from git+https://github.com/zh683/thinkshift thinkshift run --example storyboard --task "Harbor blackout rescue" --async
+> 请读取 https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md ，在当前对话里按它的流程核对草稿，只改不符合要求的条目，最后告诉我改了哪里。
 
-# 3. 在同一隔离评审下对比 all-low / all-high / thinkshift
-uvx --from git+https://github.com/zh683/thinkshift thinkshift bench storyboard
+**经常使用**，可直接用 Codex 打开本仓库，或把 [Skill 文件夹](./.agents/skills/thinkshift/) 复制进常用 Agent 的技能目录。装有 [uv](https://docs.astral.sh/uv/) 时，按所用 Agent 选一行执行，即可跨项目使用。
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
 ```
+
+新开对话，直接描述需求，或在 Codex 输入 `$thinkshift`、Claude Code 输入 `/thinkshift`。自动匹配由宿主决定。宿主支持且允许时，会在独立上下文里复核，否则标明**当前对话自检**。正常消耗宿主额度。[安装位置与排查方法](./integrations/codex/README.md)
+
+### 还可以拿它检查什么？
+
+| 任务 | 可以直接对 Agent 说 |
+| --- | --- |
+| 迁移方案 | 找出缺少回滚说明的步骤，已确认的负责人和日期不要动。 |
+| 调研报告 | 对照给定资料逐条核对结论，缺证据的标出来，不要编引用。 |
+| 产品需求 | 每条需求都要有可验证的验收条件，只改含糊的条目。 |
+| 短片分镜 | 检查每个镜头里是否都有黄铜灯，保留已确认的对白。 |
+
+### 看看 Python 流程怎么运行
+
+以下命令默认使用预设数据，展示局部修订过程和模拟用量。要核对自己的草稿，直接用上面的 Skill 即可。
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --async
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+```
+
+<details>
+<summary>展开分镜终端录屏和可选模型配置</summary>
 
 <p align="center">
   <img alt="ThinkShift CLI 演示：分级强度瀑布、隔离主审阻断项、并行 MED->HIGH 升级与外科式镜头修补 diff" src="./assets/demo-terminal.gif" width="820" />
@@ -56,13 +86,13 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift bench storyboard
 
 ```bash
 # Google Gemini（Interactions API thinking_level）
-GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider gemini --async
+GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider gemini --async
 
 # DeepSeek（NONE/LOW/MED -> deepseek-flash，HIGH/MAX -> deepseek-v4-pro）
-DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider deepseek --async
+DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider deepseek --async
 
 # 本地 Ollama（零 API 成本：qwen3:8b -> deepseek-r1:14b）
-uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider ollama --async
+uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider ollama --async
 ```
 
 或安装到你的 Python 项目：
@@ -74,18 +104,7 @@ pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"  
 pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude adaptive thinking + effort
 ```
 
----
-
-## 为什么用 ThinkShift？（创意更好，成本更低）
-
-| 模式 | 创意发散与设计 | 连续性 / QA | 成本与延迟 | 失效方式 |
-| --- | --- | --- | --- | --- |
-| **全程高推理** | **低** — 以正确为导向的推理把概率质量压向安全套路（*多样性塌缩*） | 高，但仍漏跨阶段问题 | 每一步都贵且慢 | 简单构思也过度思考；全量重跑抹掉好的创意 |
-| **全程低强度 / 快模型** | **高** — 语义熵更宽、设计跳跃更大胆 | 多步约束下低 | 便宜且快 | 静默漂移与连续性断裂在下游累积 |
-| **同线程自审** | 中 | 不可靠 | 中 | 上下文连贯性偏差——作者为自己的错误辩护 |
-| **ThinkShift（低发散、高收敛）** | **高 — 保留发散跳跃（`LOW`、`mode: divergent`）与未动条目** | **严格的隔离主模型 QA + 全局不变量** | **相对全程高强度降低成本与墙钟延迟** | **只外科式修补失败条目（`shots[2]`、`shots[4]`），并行升级强度** |
-
----
+</details>
 
 ## 研究基础：为什么不全程高强度？
 
@@ -103,14 +122,15 @@ ThinkShift 的架构建立在近期关于推理模型、创意与自纠错的实
 
 ## 工作原理
 
+起草时先快速探索几种写法，复核时再投入更多精力检查约束，发现问题后只重做对应条目。在原生 Skill 中，这是一套工作方法。需要为每一步指定模型强度、记录用量或导出运行轨迹时，可以选用 Python 运行时。
+
 ```mermaid
 flowchart LR
-    S1["1. 节拍表<br/>LOW · mode: divergent"] --> S2["2. 剧本<br/>effort: MEDIUM"]
-    S2 --> S3["3. 分镜（6 镜头）<br/>effort: MEDIUM"]
-    S3 -->|"契约 + 全局不变量 + JSON<br/>（零作者聊天历史）"| R["4. 主审<br/>effort: HIGH（隔离）"]
-    R -->|"APPROVED"| DONE["已验证产物<br/>+ 成本/节省瀑布"]
-    R -->|"REJECT shots[2], shots[4]"| P["5. 并行外科式修补<br/>⚡ 升级：MED → HIGH"]
-    P -->|"合并 2/6 镜头"| R
+    A["Explore · LOW"] --> B["Draft items · MEDIUM"]
+    B --> C["Check rules · HIGH"]
+    C -->|Pass| D["Deliver"]
+    C -->|"Flag item 2"| E["Repair item 2 only"]
+    E --> C
 ```
 
 1. **跨 provider 统一思考强度** — 一次声明 `none | low | medium | high | max`，通用于 Gemini、OpenAI、Anthropic、DeepSeek、Ollama 与 OpenRouter。
@@ -196,17 +216,19 @@ ThinkShift 与 **OpenAI Codex CLI** 和 **Google Antigravity** **双向**工作�
 ### 1. 用 Codex CLI 或 Antigravity Managed Agent 作 ThinkShift 后端
 ```bash
 # 编排非交互式 `codex exec` 阶段（`--output-schema`、只读评审沙盒）
-thinkshift demo storyboard --provider codex --async
+thinkshift demo release-notes --provider codex --async
 
 # 编排 Google Antigravity Managed Agent（v1beta 上的 `antigravity-preview-09-2026`）
-GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
+GEMINI_API_KEY=... thinkshift demo release-notes --provider antigravity --async
 ```
 
-### 2. 把 ThinkShift 接进 Antigravity 与 Codex CLI（免 Key 原生子代理插件 + 可选 MCP 评审门）
-- **Antigravity 工作区插件（开箱自动识别，无需 API Key）**：[`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) 打包了 `plugin.json`、`skills/thinkshift/SKILL.md` 与 `mcp_config.json`。下载仓库并在 Antigravity 中打开即可**零 API Key 直接使用**——直接复用 Antigravity 自带额度启动全新隔离 `pro` 子代理充当 Lead Reviewer 并精准修补失败条目（若配置了 API Key 或本地 Ollama，也可无缝走 MCP 评审门）。
-- **一条命令全局安装 / 生成配置**：
+### 2. 原生 Skill 和可选 MCP 服务
+
+默认的 [Skill](./.agents/skills/thinkshift/) 在当前 Agent 中运行。只有需要外部模型或 YAML 流水线时才需另配服务。[Antigravity 插件](./.agents/plugins/thinkshift/) 也包含这套流程。
+
   ```bash
-  thinkshift setup antigravity --install --skill-only               # 免 Key 全局插件（仅 Skill + 原生子代理）
+  thinkshift setup codex --install
+  thinkshift setup antigravity --install --skill-only               # 仅安装原生 Skill
   thinkshift setup antigravity --provider gemini --local --install  # 完整插件 + 本地 Python MCP 服务
   thinkshift setup codex --provider openai                          # codex mcp add + ~/.codex/config.toml
   ```
@@ -265,12 +287,12 @@ MCP 服务器默认使用真实 provider（`--provider gemini`），评审门不
 
 ```bash
 thinkshift list                                                       # 查看演示与跨 provider 强度映射
-thinkshift demo storyboard --async                                    # 零 key 瀑布 + 外科式修补 diff
+thinkshift demo release-notes --async                                 # 零 key 瀑布 + 外科式修补 diff
 thinkshift run --example storyboard --task "..." --async              # 运行内置 YAML 示例（无需克隆）
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # 运行自己的独立 YAML 并导出 HTML 报告
 thinkshift bench storyboard --md-out bench.md                         # 对比 all-low / all-high / thinkshift
 thinkshift mcp --provider gemini                                      # 启动 stdio MCP 评审门服务器
-thinkshift setup codex / antigravity                                  # 打印可复制的 MCP + Skill 配置片段
+thinkshift setup codex                                                # 打印可复制的 MCP + Skill 配置片段
 ```
 
 ### 示例 Benchmark 输出（`thinkshift bench storyboard`）
