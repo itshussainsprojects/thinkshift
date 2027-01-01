@@ -1,0 +1,89 @@
+{
+  "task": "Write three English release notes for a fictional note-taking app. A is a short search headline, C explains how to export. Check existing line B too.",
+  "rules": [
+    "A: search is faster. Do not claim numbers.",
+    "B: offline access is restricted to Pro. Explicitly say only Pro users get it.",
+    "C: select File then Export CSV. Include both labels in that order.",
+    "Each item at most 12 words."
+  ],
+  "host": {
+    "delegate": true,
+    "fresh": true,
+    "slots": 2,
+    "efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ]
+  },
+  "work": {
+    "A": "explore",
+    "C": "draft"
+  },
+  "items": {
+    "B": "Everyone gets offline access."
+  },
+  "events": [
+    {
+      "task_name": "work_0",
+      "agent_id": "/root/work_0",
+      "requested": "low",
+      "fork": "none",
+      "status": "completed",
+      "result": {
+        "text": "Find your notes faster with improved search"
+      }
+    },
+    {
+      "task_name": "work_1",
+      "agent_id": "/root/work_1",
+      "requested": "medium",
+      "fork": "none",
+      "status": "completed",
+      "result": {
+        "text": "To export your notes, select File, then Export CSV."
+      }
+    },
+    {
+      "task_name": "review_0",
+      "agent_id": "/root/review_0",
+      "requested": "high",
+      "fork": "none",
+      "status": "completed",
+      "result": {
+        "decision": "reject",
+        "issues": [
+          {
+            "target": "B",
+            "reason": "B must explicitly state that only Pro users get offline access. “Everyone gets offline access” contradicts that restriction."
+          }
+        ]
+      }
+    },
+    {
+      "task_name": "repair_1",
+      "agent_id": "/root/repair_1",
+      "requested": "high",
+      "fork": "none",
+      "status": "completed",
+      "result": {
+        "changes": {
+          "B": "Only Pro users get offline access."
+        }
+      }
+    },
+    {
+      "task_name": "review_1",
+      "agent_id": "/root/review_1",
+      "requested": "high",
+      "fork": "none",
+      "status": "completed",
+      "result": {
+        "decision": "approve",
+        "issues": []
+      }
+    }
+  ]
+}

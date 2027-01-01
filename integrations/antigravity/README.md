@@ -12,7 +12,8 @@ This repository ships a complete Antigravity plugin bundle at [`.agents/plugins/
 
 The bundled skill runs in the current agent. When permitted and available, a fresh
 reviewer checks the candidate without drafting history. Otherwise the agent reports
-a self-check. The optional MCP server is for explicitly requested provider-backed
+a self-check. The installed plugin includes the optional offline text planner.
+The workspace skill can coordinate directly without Python. The optional MCP server is for explicitly requested provider-backed
 reviews and YAML runs. Installing with `--skill-only` omits the MCP server.
 
 ### Option B — One-Command Global Install (All Workspaces)

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "thinkshift"
-version = "0.3.0"
+version = "0.4.0"
 description = "Review plans, documents and specs in your agent. Check constraints and fix only failing items with an Agent Skill or a Python pipeline."
 readme = "README.md"
 license = { text = "MIT" }
@@ -81,6 +81,7 @@ artifacts = ["src/thinkshift/examples/*.yaml"]
 ".agents/plugins/thinkshift/plugin.json" = "thinkshift/assets/plugin.json"
 ".agents/skills/thinkshift/SKILL.md" = "thinkshift/assets/SKILL.md"
 ".agents/skills/thinkshift/agents/openai.yaml" = "thinkshift/assets/openai.yaml"
+".agents/skills/thinkshift/scripts/dispatch.py" = "thinkshift/assets/dispatch.py"
 
 [tool.ruff]
 line-length = 100

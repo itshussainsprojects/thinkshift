@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
+import tempfile
 from collections.abc import Sequence
 from importlib import resources
 from pathlib import Path
@@ -308,21 +310,45 @@ def _load_plugin_asset(filename: str) -> str:
         "plugin.json": agents / "plugins" / "thinkshift" / "plugin.json",
         "SKILL.md": skill / "SKILL.md",
         "openai.yaml": skill / "agents" / "openai.yaml",
+        "dispatch.py": skill / "scripts" / "dispatch.py",
     }
     return sources[filename].read_text(encoding="utf-8")
 
 
+# Allow an in-place upgrade only from byte-equivalent stock 0.3.0 assets (LF normalized).
+_STOCK_030 = {
+    "SKILL.md": "03c3c57a9aa9388ba2e67b21ec65a9ba986e75f23d62fccd9537339198bd6af1",
+    "openai.yaml": "1270017507c32e6ce0827f6374c564eacce4775223ac87ec97b8df029526227f",
+}
+
+
 def _install_skill(target: str, dest: Path) -> None:
     """Preflight all files before writing. Preserve local customizations."""
-    files = {dest / "SKILL.md": _load_plugin_asset("SKILL.md")}
+    files = {
+        dest / "scripts" / "dispatch.py": _load_plugin_asset("dispatch.py"),
+        dest / "SKILL.md": _load_plugin_asset("SKILL.md"),
+    }
     if target == "codex":
         files[dest / "agents" / "openai.yaml"] = _load_plugin_asset("openai.yaml")
 
+    upgrades: set[Path] = set()
     for path, content in files.items():
-        if path.exists() and path.read_text(encoding="utf-8") != content:
-            raise FileExistsError(f"Local file differs at {path}. Back it up or use --target-dir.")
-    for path, content in files.items():
+        if path.is_symlink() or not path.resolve().is_relative_to(dest.resolve()):
+            raise FileExistsError(f"Refusing linked skill file at {path}.")
         if not path.exists():
+            continue
+        previous = path.read_text(encoding="utf-8")
+        if previous != content:
+            if hashlib.sha256(previous.encode()).hexdigest() != _STOCK_030.get(path.name):
+                raise FileExistsError(f"Local file differs at {path}. Back it up or use --target-dir.")
+            upgrades.add(path)
+    for path, content in files.items():
+        if path in upgrades:
+            with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+                staged = Path(tmp) / path.name
+                staged.write_text(content, encoding="utf-8")
+                staged.replace(path)
+        elif not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("x", encoding="utf-8") as handle:
                 handle.write(content)
@@ -372,9 +398,8 @@ def _install_antigravity_plugin(
 ) -> Path:
     """Install a self-contained Antigravity plugin bundle (plugin.json + SKILL.md + optional mcp_config.json)."""
     skill_dir = target_dir / "skills" / "thinkshift"
-    skill_dir.mkdir(parents=True, exist_ok=True)
+    _install_skill("antigravity", skill_dir)
     (target_dir / "plugin.json").write_text(_load_plugin_asset("plugin.json"), encoding="utf-8")
-    (skill_dir / "SKILL.md").write_text(_load_plugin_asset("SKILL.md"), encoding="utf-8")
     mcp_path = target_dir / "mcp_config.json"
     if mcp_entry is not None:
         mcp_path.write_text(
@@ -441,7 +466,11 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
                 if raw_target
                 else Path.home() / ".gemini" / "config" / "plugins" / "thinkshift"
             )
-            _install_antigravity_plugin(dest, None if skill_only else entry)
+            try:
+                _install_antigravity_plugin(dest, None if skill_only else entry)
+            except (OSError, UnicodeError) as exc:
+                console.print(f"Plugin installation failed: {exc}", markup=False)
+                return 1
             console.print(f"[bold green]Installed Antigravity plugin to:[/bold green] {dest}\n")
             console.print("  • plugin.json")
             if not skill_only:

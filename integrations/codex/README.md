@@ -16,15 +16,28 @@ from a checkout with `uv run` before `thinkshift` or use an installed CLI.
 
 For a single project, run `thinkshift setup codex --install --target-dir .agents/skills/thinkshift`
 from its root. The destination is the exact skill directory. The Codex, Claude and
-Cursor installers preserve differing local files. Back up custom changes before
+Cursor installers upgrade stock v0.3.0 files and preserve custom edits. Back up changes before
 replacing a previous version. To uninstall, remove just the installed ThinkShift
 folder. Avoid installing both project and user copies if the host lists duplicates.
 
 Start a new conversation and look for ThinkShift in the skills picker. If missing,
 check the path, workspace trust and whether skills are enabled, then restart the host.
 Try `$thinkshift` in Codex or `/thinkshift` in Claude Code with a draft and rules.
-The agent does the review. Its usual limits apply. Independent review requires an
-available, permitted reviewer with fresh context. Otherwise the skill labels a self-check.
+The host agent coordinates the work. Its normal permissions and usage limits apply.
+When delegation requires explicit permission, say “Use real native subagents at
+different reasoning efforts and report their calls.” The skill cannot grant
+permissions or enforce a model's internal compute budget.
+
+The coordinator checks the available tools and uses fresh, disjoint workers when
+possible. It uses the host default when effort overrides are unavailable, labels
+shared-context reviews and identifies self-checks. Mandatory independent review
+stays unresolved if the host cannot provide it.
+
+For independent text items the bundled `scripts/dispatch.py` can validate waves,
+receipts and targeted changes with Python 3.11+. It only reads JSON from stdin
+and prints the next proposed calls or the final result. The host agent invokes
+its native tools. For other tasks or without Python it follows the same workflow
+directly. [Inspect an actual run and replay instructions](../../examples/native-review/).
 
 ## Optional Codex MCP integration
 

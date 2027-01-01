@@ -1,8 +1,8 @@
 {
   "name": "thinkshift",
   "displayName": "ThinkShift",
-  "version": "0.3.0",
-  "description": "Review plans, release notes, specs and storyboards in your agent. Fix only items that break your rules. No separate model API key required.",
+  "version": "0.4.0",
+  "description": "Coordinate native subagents at different reasoning efforts, review in a fresh context and fix only failed items when the host permits. No separate model API key.",
   "author": {
     "name": "Zeno",
     "url": "https://github.com/zh683"
@@ -10,7 +10,7 @@
   "homepage": "https://zh683.github.io/thinkshift",
   "repository": "https://github.com/zh683/thinkshift",
   "suggestedPrompts": [
-    "Use ThinkShift to check my release notes against the changelog and fix only unsupported claims.",
+    "Use ThinkShift with native subagents at suitable reasoning efforts to draft and independently check my release notes.",
     "Review the migration plan with ThinkShift. Flag steps missing a rollback plan.",
     "Use ThinkShift to check continuity across shots and preserve approved scenes."
   ]
