@@ -52,7 +52,7 @@
         <a class="btn" id="watch" href="#replay"><svg class="mini"><use href="#play"/></svg><span data-zh="观看协同回放">Watch replay</span></a>
       </div>
       <div class="fine" data-zh="运行在 Codex、Claude Code、Cursor 或 Antigravity 中，需要宿主允许原生子代理。无需额外的模型 API Key，但会消耗现有套餐额度（默认每个任务最多 8 次子调用）。">Runs in Codex, Claude Code, Cursor or Antigravity, and needs the host to allow native subagents. No extra model API key — but it uses your existing plan quota (by default at most eight child calls per task).</div>
-      <div class="cmdbar"><code>uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto</code></div>
+      <div class="cmdbar"><code>uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install</code></div>
     </div>
     <div class="figure" aria-hidden="true"><img src="stack.svg" width="640" height="490" alt=""></div>
   </section>
@@ -127,6 +127,7 @@
       </div>
       <div class="cmdbar"><code id="quickCmd"></code><button class="btn small" id="copyCmd" data-zh="复制命令">Copy command</button></div>
       <p class="sub" id="installHint"></p>
+      <p class="sub" data-zh="验证：命令应输出 Installed ThinkShift skill in …，然后新开对话用复杂任务显式调用。简单任务不启动子代理是正常现象。自动分工是进阶选项，会改用户级 Codex 指令，可用 --auto-status 查看、--no-auto 关闭。">Verify: the command should print "Installed ThinkShift skill in …", then start a new chat and invoke it explicitly on a complex task. Simple tasks not spawning subagents is normal. Automatic routing is an advanced option that edits user-wide Codex instructions; check it with --auto-status and turn it off with --no-auto.</p>
       <div class="links">
         <a href="https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip" data-zh="下载 Skill 压缩包 ↓">Download skill ZIP ↓</a>
         <a href="https://github.com/zh683/thinkshift/blob/main/integrations/codex/README.md" data-zh="安装与关闭自动调度 ↗">Setup and removal ↗</a>

@@ -32,45 +32,66 @@
 
 [Step through the run](https://zh683.github.io/thinkshift/#replay) · [Inspect the five results](./examples/native-review/record.json) · [Compare three scripted examples](https://zh683.github.io/thinkshift/#examples)
 
-## Enable automatic routing in Codex · v0.5.0
+## Try it first · v0.5.0 — no global config changes
 
-Run this once with [uv](https://docs.astral.sh/uv/). It installs the skill and adds removable instructions to your **user-wide** `$CODEX_HOME/AGENTS.md` (usually `~/.codex/AGENTS.md`).
+Start with whichever step matches how much you want to commit. None of these three changes your user-wide agent instructions.
 
-```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
-```
+### 1. One task, no install
 
-Start a **new chat** and describe the work in your own words. Try this without a `$thinkshift` prefix.
-
-> Write a headline, a front desk checklist and boundary tests for room bookings. Only members can book, for up to two hours a day. Offline requests record interest only. Correct the old promise that offline bookings are guaranteed. Keep “Bring your membership card.” exactly as written.
-
-[See what Codex did with a similar request](./examples/auto-routing/). That test ran with the user instructions alone because the host blocked access to the skill file.
-
-The skill uses your agent’s existing permissions and quota. It needs **no separate model key, Python runtime or MCP server** in chat. Replace `--install --auto` with `--auto-status` to inspect the configuration or `--no-auto` to remove the routing instructions and keep the skill. [Scope, overrides and limits](./integrations/codex/README.md#automatic-routing-in-codex)
-
-<details>
-<summary><strong>Other ways to start</strong> · ZIP, a single chat, Claude Code, Cursor or Antigravity</summary>
-
-### Use it with the agent you already have
-
-**Install from a ZIP** · [Download the v0.5.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip), extract it and place the whole `thinkshift` folder in [your agent’s skills directory](./integrations/codex/README.md). Start a new chat. Direct use requires no Python or uv. The optional text planner uses Python 3.11+ and its standard library.
-
-**One task, no install.** Give an agent with repository access this instruction, followed by your draft and rules. If it cannot open links, paste the [skill text](./.agents/skills/thinkshift/SKILL.md) into the chat.
+Give an agent with repository access this instruction, followed by your draft and rules. If it cannot open links, paste the [skill text](./.agents/skills/thinkshift/SKILL.md) into the chat.
 
 > Read https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md and apply it here. Check my draft against the brief, fix only failing items and tell me what changed.
 
-**For repeated use**, open this checkout in Codex or copy [the skill folder](./.agents/skills/thinkshift/) into your agent’s skills directory. With [uv](https://docs.astral.sh/uv/), run **one** command below to install across projects.
+**Success looks like:** the agent reports what it checked, changes only the items that failed your rules, and leaves passing items verbatim — or says plainly if it could only self-check.
+
+### 2. Deterministic demo — scripted data, no key, no quota
+
+With [uv](https://docs.astral.sh/uv/), run the built-in release-notes demo. It uses scripted mock data, so it costs no model quota and always behaves the same way:
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup claude --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
 ```
 
-Start a new chat. Ask naturally or invoke `$thinkshift` in Codex or `/thinkshift` in Claude Code. Automatic selection depends on the host. Run the same setup command to upgrade an unmodified v0.3.0 or v0.4.0 installation. Back up custom edits first. [Install paths and troubleshooting](./integrations/codex/README.md)
+**Success looks like:** the reviewer flags the line promising offline access to everyone, the patch diff shows `1/3 touched` (only that line changes to "available only on Pro"), and the second review gate shows `PASS`. The costs and timings printed are simulated, not real model usage.
 
-</details>
+### 3. Install the skill only
+
+**From a ZIP** · [Download the v0.5.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip), extract it and place the whole `thinkshift` folder in [your agent's skills directory](./integrations/codex/README.md). Direct use requires no Python or uv.
+
+**Or with uv**, run **one** command for your host. This installs only the skill folder; it does not touch your global instructions:
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antigravity --install --skill-only
+```
+
+**Success looks like:** the command prints `Installed ThinkShift skill in <path>`. Then start a **new chat** and invoke it explicitly — `$thinkshift` in Codex or `/thinkshift` in Claude Code — with a task that has several deliverables or interacting rules. A simple edit staying local without subagents is normal, not a failed install. Run the same setup command to upgrade an unmodified v0.3.0 or v0.4.0 installation; back up custom edits first. [Install paths and troubleshooting](./integrations/codex/README.md)
+
+## Advanced: automatic routing in Codex
+
+Once the skill works for you, you can let Codex decide on its own when to split work. This step **does** change user-wide configuration: it installs the skill and adds a removable, marker-delimited instruction block to `$CODEX_HOME/AGENTS.md` (usually `~/.codex/AGENTS.md`, or its active override file). Your other instructions are left untouched.
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto
+```
+
+**Verify it took effect** — this status command only reads the configuration:
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --auto-status
+```
+
+Success prints `Automatic routing enabled in <path>/AGENTS.md`. If it prints `disabled`, routing is off and only explicit `$thinkshift` invocation applies.
+
+Then start a **new chat** and describe a complex task in your own words, without a `$thinkshift` prefix:
+
+> Write a headline, a front desk checklist and boundary tests for room bookings. Only members can book, for up to two hours a day. Offline requests record interest only. Correct the old promise that offline bookings are guaranteed. Keep "Bring your membership card." exactly as written.
+
+Simple tasks not spawning subagents is expected behavior. To confirm routing actually triggers, use a task like the one above — several independent deliverables plus interacting rules — and look for the coordinator reporting delegated calls or, if the host blocks delegation, disclosing a labeled self-check.
+
+**Turn it off:** replace `--install --auto` with `--no-auto` to remove the routing block and keep the skill. To uninstall completely, also delete the installed `thinkshift` skill folder (for Codex, `~/.agents/skills/thinkshift`). [Scope, overrides and limits](./integrations/codex/README.md#automatic-routing-in-codex)
 
 ## What can you check?
 
@@ -96,6 +117,11 @@ By default, the skill allows **two concurrent workers, eight calls total and two
 
 [Read the routing rules](./.agents/skills/thinkshift/SKILL.md) · [Replay the record offline with Python 3.11+](./examples/native-review/#reproduce-or-inspect) · [Research behind the design](./docs/research.md)
 
+
+## Evidence and current status
+
+The [recorded Codex run](./examples/native-review/) and the [auto-routing test](./examples/auto-routing/) are real run records; in the auto-routing test the host blocked access to the skill file, so it ran on the user instructions alone. They demonstrate the mechanism, not a measured saving: there is no controlled comparison yet showing ThinkShift beats running everything at low or high effort on cost or quality. The bundled benchmark is a scripted mock self-check of the harness and should not be quoted as a result (see the simulated benchmark below).
+
 ## Optional Python and MCP tools
 
 Use the Python 3.11+ runtime for repeatable YAML pipelines, explicit provider settings, usage tracking or trace exports. The native skill works independently of these tools.
@@ -108,9 +134,9 @@ Use the Python 3.11+ runtime for repeatable YAML pipelines, explicit provider se
 The CLI demos use scripted data by default. They show the repair loop and simulated usage. Use the skill above for your own draft.
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo release-notes
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --async
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo api-spec --async
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo storyboard --async
 ```
 
 <p align="center">
@@ -121,22 +147,22 @@ Run with live cloud or local models:
 
 ```bash
 # Google Gemini (Interactions API thinking_level)
-GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider gemini --async
+GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider gemini --async
 
 # DeepSeek (NONE/LOW/MED -> deepseek-flash, HIGH/MAX -> deepseek-v4-pro)
-DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider deepseek --async
+DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider deepseek --async
 
 # Local Ollama (zero API cost: qwen3:8b -> deepseek-r1:14b)
-uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider ollama --async
+uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider ollama --async
 ```
 
 Or install into your Python project:
 
 ```bash
-pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git"             # core runtime + CLI + MCP server + mock
-pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git"     # Google Gemini (google-genai)
-pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"     # OpenAI / DeepSeek / Ollama / OpenRouter
-pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude adaptive thinking + effort
+pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git@v0.5.0"             # core runtime + CLI + MCP server + mock
+pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"     # Google Gemini (google-genai)
+pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"     # OpenAI / DeepSeek / Ollama / OpenRouter
+pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"  # Anthropic Claude adaptive thinking + effort
 ```
 
 </details>
@@ -267,7 +293,7 @@ Add to your MCP config (e.g. Claude Code / Cursor):
       "command": "uvx",
       "args": [
         "--from",
-        "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git",
+        "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0",
         "thinkshift",
         "mcp",
         "--provider",
