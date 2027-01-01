@@ -18,6 +18,12 @@
 
 # 让 Agent 自动分工，复核后只改出错的部分
 
+[![CI](https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg)](https://github.com/zh683/thinkshift/actions/workflows/ci.yml)
+[![最新版本](https://img.shields.io/github/v/release/zh683/thinkshift)](https://github.com/zh683/thinkshift/releases/latest)
+[![许可证：MIT](https://img.shields.io/github/license/zh683/thinkshift)](./LICENSE)
+
+> **安装前先看：** ThinkShift 运行在宿主 Agent 里——Codex、Claude Code、Cursor 或 Antigravity——需要宿主允许使用原生子代理。它消耗你现有的套餐额度（默认每个任务最多 8 次子调用）；「无需另配 API Key」不等于免费。简单任务由主模型直接完成，不会启动子代理。
+
 **ThinkShift** 是一款适用于编程、研究、写作和策划的 [Agent Skill](./.agents/skills/thinkshift/SKILL.md)。它在现有对话中运行，**无需另配模型 API Key**。在 Codex 启用自动分工后，简单修改由主模型直接完成。复杂任务可以交给多个原生子代理，按职责分配推理强度，最后由新的子代理独立复核。
 
 [![Codex 四轮协作过程。两个子代理分别起草 A 和 C，评审发现 B 有误，修订代理只改 B，最后由新评审复核全部三条。](./assets/replay.gif)](https://zh683.github.io/thinkshift/?lang=zh#replay)
