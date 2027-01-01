@@ -41,7 +41,7 @@ _TIER_PROFILES: dict[Effort, tuple[int, int, int, float]] = {
 
 
 class MockProvider(ModelProvider):
-    """Deterministic zero-key provider with realistic storyboard & API-spec demo scenarios.
+    """Deterministic zero-key provider with scripted demo scenarios.
 
     - Records every `ProviderRequest` in `.requests` so tests can strictly assert
       zero-leak context isolation and exact effort escalation sequences.
@@ -117,9 +117,45 @@ class MockProvider(ModelProvider):
 
     def _built_in_scenario(self, request: ProviderRequest) -> dict[str, Any]:
         pipeline = str(request.metadata.get("pipeline", ""))
+        if pipeline == "release-notes":
+            return self._release_notes_scenario(request)
         if "api-spec" in pipeline or request.stage_id in ("requirements", "api_spec", "architect_gate"):
             return self._api_spec_scenario(request)
         return self._storyboard_scenario(request)
+
+    def _release_notes_scenario(self, request: ProviderRequest) -> dict[str, Any]:
+        """Only recognize the bundled fixture. Never approve arbitrary user copy."""
+        correct = {"text": "Offline access is available only on Pro."}
+        incorrect = {"text": "Offline access is available to everyone."}
+        first = {"text": "Search is faster for everyone."}
+        last = {"text": "CSV export is unchanged."}
+        if request.kind == "stage" and request.stage_id == "brief":
+            return {"angles": ["Lead with the benefit.", "Lead with who gets the update."]}
+        if request.kind == "stage" and request.stage_id == "notes":
+            high = request.effort in (Effort.HIGH, Effort.MAX)
+            return {"lines": [first, correct if high else incorrect, last]}
+        if request.kind == "patch" and request.target_indices == (1,):
+            return {"patches": [{"index": 1, "item": correct, "rationale": "Limit access to Pro."}]}
+        if request.kind == "review":
+            artifact = request.metadata.get("artifact")
+            if artifact == {"lines": [first, correct, last]}:
+                return ReviewVerdict(
+                    decision="approve", score=9, summary="[MOCK] All three facts match."
+                ).model_dump()
+            if artifact == {"lines": [first, incorrect, last]}:
+                return ReviewVerdict(
+                    decision="reject",
+                    score=6,
+                    summary="[MOCK] One unsupported claim.",
+                    issues=[ReviewIssue(
+                        target="lines[1]",
+                        rule="eligibility",
+                        severity=ReviewSeverity.BLOCKER,
+                        reason="The draft promises offline access to everyone.",
+                        fix_hint="Specify that only Pro users get offline access.",
+                    )],
+                ).model_dump()
+        raise ValueError("MockProvider has no built-in release-notes fixture for this request.")
 
     # ------------------------------------------------------------------
     # Showcase #1: Short-Film Script -> Storyboard -> Lead Director QA

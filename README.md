@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-    <img alt="ThinkShift — Diverge low, converge high: tiered thinking-effort multi-agent orchestration with isolated lead review." src="./assets/banner-dark.svg" width="100%" />
+    <img alt="ThinkShift · Review drafts and fix only failing items in your agent" src="./assets/banner-dark.svg" width="100%" />
   </picture>
 </p>
 
@@ -25,28 +25,58 @@
 
 <p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
-**ThinkShift** is a lightweight Python runtime, CLI, and MCP review-gate server for **dual-process, tiered thinking-effort multi-agent orchestration** — with only 3 core dependencies (`pydantic`, `pyyaml`, `rich`).
+## Check a draft in your agent. Fix only what breaks the rules.
 
-**Diverge Low, Converge High.** Running maximum reasoning effort on every stage doesn't just waste money and latency—recent research shows it actively **collapses creative diversity into a rigid "reasoning monoculture"** and triggers agentic overthinking. ThinkShift lets creative & ideation stages run at **low/medium effort (`mode: divergent`)** to preserve bold, non-cliché exploration, gates output behind a **context-isolated high-effort Lead Reviewer**, enforces **`global_invariants`**, and **surgically patches only rejected items in parallel at an escalated effort tier**—leaving the creative gems untouched.
+**ThinkShift** gives your agent a repeatable way to draft, check each item against your requirements, and preserve the parts you already approved. The [Agent Skill](./.agents/skills/thinkshift/SKILL.md) runs in your current chat with **no separate model API key, Python runtime or MCP server**.
 
-👉 **[Explore the Interactive Trace & Diff Demo (zero install)](https://zh683.github.io/thinkshift)** · **[Read the Research Foundations (9 Papers)](./docs/research.md)**
+> **Try this** · “Use ThinkShift to check these release notes. Only Pro users get offline access. Keep accurate lines exactly as written.”
 
----
+| Draft | Reviewed copy |
+| --- | --- |
+| Search is faster for everyone. | Unchanged |
+| Offline access is available to everyone. | **Offline access is available only on Pro.** |
+| CSV export is unchanged. | Unchanged |
 
-## Try It in 10 Seconds (Zero API Keys Required)
+[Explore the interactive examples](https://zh683.github.io/thinkshift) · [Read the skill](./.agents/skills/thinkshift/SKILL.md) · [Python and MCP](#how-it-works)
 
-Run directly from GitHub via [`uvx`](https://docs.astral.sh/uv/) — no clone, no API keys needed:
+### Use it with the agent you already have
 
-```bash
-# 1. Watch the flagship short-film storyboard pipeline (LOW -> MED -> HIGH isolated review -> parallel MED->HIGH patch)
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+**One task, no install.** Give an agent with repository access this instruction, followed by your draft and rules. If it cannot open links, paste the [skill text](./.agents/skills/thinkshift/SKILL.md) into the chat.
 
-# 2. Run the built-in standalone YAML example (zero Python code, no clone required)
-uvx --from git+https://github.com/zh683/thinkshift thinkshift run --example storyboard --task "Harbor blackout rescue" --async
+> Read https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md and apply it here. Check my draft against the brief, fix only failing items and tell me what changed.
 
-# 3. Benchmark all-low vs all-high vs thinkshift on the same isolated judge
-uvx --from git+https://github.com/zh683/thinkshift thinkshift bench storyboard
+**For repeated use**, open this checkout in Codex or copy [the skill folder](./.agents/skills/thinkshift/) into your agent’s skills directory. With [uv](https://docs.astral.sh/uv/), run **one** command below to install across projects.
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
 ```
+
+Start a new chat. Ask naturally or invoke `$thinkshift` in Codex or `/thinkshift` in Claude Code. Automatic selection depends on the host. A fresh reviewer is used when permitted and available. Otherwise the agent identifies a **self-check**. Your host’s usual usage limits apply. [Install paths and troubleshooting](./integrations/codex/README.md)
+
+### What can you check?
+
+| Work | Ask your agent |
+| --- | --- |
+| Migration plan | “Find steps without rollback instructions. Keep approved owners and dates.” |
+| Research report | “Check each claim against the supplied evidence. Flag unsupported claims without inventing citations.” |
+| Product spec | “Each requirement needs a testable acceptance criterion. Fix only vague ones.” |
+| Storyboard | “Keep the brass lantern in every shot. Preserve the approved dialogue.” |
+
+### See the Python workflow
+
+The CLI demos use scripted data by default. They show the repair loop and simulated usage. Use the skill above for your own draft.
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --async
+uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+```
+
+<details>
+<summary>Storyboard terminal recording and optional model providers</summary>
 
 <p align="center">
   <img alt="ThinkShift animated CLI demo showing tiered effort waterfall, isolated lead reviewer blockers, parallel MED->HIGH escalation, and surgical shot patch diff" src="./assets/demo-terminal.gif" width="820" />
@@ -56,13 +86,13 @@ Run with live cloud or local models:
 
 ```bash
 # Google Gemini (Interactions API thinking_level)
-GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider gemini --async
+GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider gemini --async
 
 # DeepSeek (NONE/LOW/MED -> deepseek-flash, HIGH/MAX -> deepseek-v4-pro)
-DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider deepseek --async
+DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider deepseek --async
 
 # Local Ollama (zero API cost: qwen3:8b -> deepseek-r1:14b)
-uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo storyboard --provider ollama --async
+uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider ollama --async
 ```
 
 Or install into your Python project:
@@ -74,18 +104,7 @@ pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"  
 pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude adaptive thinking + effort
 ```
 
----
-
-## Why ThinkShift? (Better Creativity *and* Lower Cost)
-
-| Pattern | Creative Divergence & Design | Continuity / QA | Cost & Latency | Failure Mode |
-| --- | --- | --- | --- | --- |
-| **All-High Reasoning** | **Low** — correctness-driven reasoning sharpens probability mass into safe clichés (*diversity collapse*) | High, yet still misses cross-stage slips | Expensive & slow on every step | Overthinks simple ideation; full reruns wipe out good creative choices |
-| **All-Low / Fast Models** | **High** — broader semantic entropy & bolder design leaps | Low on multi-step constraints | Cheap & fast | Silent drift & continuity breaks compound downstream |
-| **Same-Thread Self-Review** | Moderate | Unreliable | Moderate | Context coherence bias — authors rationalize their own mistakes |
-| **ThinkShift (Diverge Low, Converge High)** | **High — preserves divergent leaps (`LOW`, `mode: divergent`) & untouched items** | **Strict isolated lead-model QA + Global Invariants** | **Cuts cost & wall latency vs All-High** | **Surgically patches only failing items (`shots[2]`, `shots[4]`) in parallel at escalated effort** |
-
----
+</details>
 
 ## Research Foundations: Why Not Just Run High Effort Everywhere?
 
@@ -103,14 +122,15 @@ ThinkShift's architecture is grounded in recent empirical and theoretical findin
 
 ## How It Works
 
+Explore options quickly, spend more effort checking constraints, then repair only the failing items. The native skill guides this process in chat. The optional Python runtime adds explicit effort tiers, usage tracking and trace exports.
+
 ```mermaid
 flowchart LR
-    S1["1. Beat Sheet<br/>LOW · mode: divergent"] --> S2["2. Script<br/>effort: MEDIUM"]
-    S2 --> S3["3. Storyboard (6 shots)<br/>effort: MEDIUM"]
-    S3 -->|"Contracts + Global Invariants + JSON<br/>(zero author chat history)"| R["4. Lead Reviewer<br/>effort: HIGH (isolated)"]
-    R -->|"APPROVED"| DONE["Verified Artifact<br/>+ Cost/Savings Waterfall"]
-    R -->|"REJECT shots[2], shots[4]"| P["5. Parallel Surgical Patch<br/>⚡ ESCALATE: MED → HIGH"]
-    P -->|"merge 2/6 shots"| R
+    A["Explore · LOW"] --> B["Draft items · MEDIUM"]
+    B --> C["Check rules · HIGH"]
+    C -->|Pass| D["Deliver"]
+    C -->|"Flag item 2"| E["Repair item 2 only"]
+    E --> C
 ```
 
 1. **Unified Thinking Effort Across Providers** — Declare `none | low | medium | high | max` once across Gemini, OpenAI, Anthropic, DeepSeek, Ollama, and OpenRouter.
@@ -197,16 +217,18 @@ ThinkShift works **in both directions** with **OpenAI Codex CLI** and **Google A
 ### 1. Use Codex CLI or Antigravity Managed Agent as a ThinkShift Backend
 ```bash
 # Orchestrate non-interactive `codex exec` stages (`--output-schema`, read-only review sandbox)
-thinkshift demo storyboard --provider codex --async
+thinkshift demo release-notes --provider codex --async
 
 # Orchestrate Google Antigravity Managed Agent (`antigravity-preview-09-2026` on v1beta)
-GEMINI_API_KEY=... thinkshift demo storyboard --provider antigravity --async
+GEMINI_API_KEY=... thinkshift demo release-notes --provider antigravity --async
 ```
 
-### 2. Attach ThinkShift inside Antigravity & Codex CLI (Zero-Key Subagent Plugin + Optional MCP Gate)
-- **Antigravity Workspace Plugin (Auto-Discovered, Zero API Keys Required)**: [`.agents/plugins/thinkshift/`](./.agents/plugins/thinkshift/) bundles `plugin.json`, `skills/thinkshift/SKILL.md`, and `mcp_config.json`. Opening the repo in Antigravity works **immediately without any API key** by running ThinkShift's isolated `pro` Lead Reviewer & surgical patch loop via Antigravity's native subagents (and seamlessly uses MCP when a provider key or Ollama is configured).
-- **One-command global install / setup CLI**:
+### 2. Native skill and optional MCP server
+
+The [portable skill](./.agents/skills/thinkshift/) and the [Antigravity plugin](./.agents/plugins/thinkshift/) use the current agent by default. Configure MCP separately for external models or YAML pipelines.
+
   ```bash
+  thinkshift setup codex --install
   thinkshift setup antigravity --install --skill-only               # zero-key native subagent plugin (no API key)
   thinkshift setup antigravity --provider gemini --local --install  # full plugin + local MCP server
   thinkshift setup codex --provider openai                          # codex mcp add + ~/.codex/config.toml
@@ -266,12 +288,12 @@ All providers accept either a single model override (`--model ...`) or a per-eff
 
 ```bash
 thinkshift list                                                       # Show demos & cross-provider effort mappings
-thinkshift demo storyboard --async                                    # Instant zero-key waterfall + surgical patch diff
-thinkshift run --example storyboard --task "..." --async            # Run the built-in YAML example (no clone needed)
+thinkshift demo release-notes --async                                 # Instant zero-key waterfall + surgical patch diff
+thinkshift run --example release-notes --task "..." --async         # Run the built-in YAML example (no clone needed)
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # Run your own standalone YAML & export HTML report
 thinkshift bench storyboard --md-out bench.md                         # Compare all-low vs all-high vs thinkshift
 thinkshift mcp --provider gemini                                      # Start stdio MCP review-gate server
-thinkshift setup codex / antigravity                                  # Print copy-paste MCP + Skill setup snippets
+thinkshift setup codex                                                # Print copy-paste MCP + Skill setup snippets
 ```
 
 ### Sample Benchmark Output (`thinkshift bench storyboard`)

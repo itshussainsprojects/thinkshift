@@ -38,8 +38,9 @@ def test_workspace_antigravity_plugin_bundle_is_valid() -> None:
     assert mcp_path.is_file()
     assert skill_path.is_file()
 
-    # No duplicate loose skill outside the plugin bundle
-    assert not (REPO_ROOT / ".agents" / "skills" / "thinkshift" / "SKILL.md").exists()
+    # Keep the self-contained plugin in sync with the portable skill on Windows too.
+    portable = REPO_ROOT / ".agents" / "skills" / "thinkshift" / "SKILL.md"
+    assert skill_path.read_text(encoding="utf-8") == portable.read_text(encoding="utf-8")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert set(manifest.keys()) <= ALLOWED_PLUGIN_FIELDS
@@ -56,8 +57,7 @@ def test_workspace_antigravity_plugin_bundle_is_valid() -> None:
     skill_text = skill_path.read_text(encoding="utf-8")
     assert skill_text.startswith("---\n")
     assert "name: thinkshift" in skill_text
-    assert "Zero-Key Native Subagent Mode" in skill_text
-    assert "invoke_subagent" in skill_text
+    assert "self-check" in skill_text
 
 
 def test_setup_antigravity_skill_only_install_omits_mcp_config(tmp_path: Path) -> None:
