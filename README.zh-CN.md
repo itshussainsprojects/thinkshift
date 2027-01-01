@@ -1,57 +1,49 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-    <img alt="ThinkShift · Review drafts and fix only failing items in your agent" src="./assets/banner-dark.svg" width="100%" />
-  </picture>
+  <a href="https://zh683.github.io/thinkshift/?lang=zh">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
+      <img alt="ThinkShift · 自动分工与独立复核" src="./assets/banner-dark.svg" width="100%" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg" />
-  </a>
-  <a href="https://github.com/zh683/thinkshift/releases/latest">
-    <img alt="Latest Release" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;color=18181b&amp;labelColor=27272a" />
-  </a>
-  <a href="https://zh683.github.io/thinkshift">
-    <img alt="Live Demo" src="https://img.shields.io/badge/Interactive_Demo-Live-18181b?style=flat-square" />
-  </a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-18181b?style=flat-square&amp;logo=python&amp;logoColor=fafafa" />
-  <img alt="Pydantic v2" src="https://img.shields.io/badge/Pydantic-v2-18181b?style=flat-square&amp;logo=pydantic&amp;logoColor=fafafa" />
-  <img alt="mypy strict" src="https://img.shields.io/badge/mypy-strict-18181b?style=flat-square" />
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-fafafa?style=flat-square&amp;labelColor=18181b" />
-  <a href="https://www.tensorblock.co/mcp/servers/github-zh683-thinkshift-6be200a2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-zh683-thinkshift-6be200a2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
+  <a href="https://zh683.github.io/thinkshift/?lang=zh#replay"><strong>交互回放</strong></a> ·
+  <a href="https://zh683.github.io/thinkshift/?lang=zh#examples">示例</a> ·
+  <a href="https://zh683.github.io/thinkshift/?lang=zh#install">安装</a> ·
+  <a href="./CONTRIBUTING.md">参与贡献</a> ·
+  <a href="./README.md">English</a>
 </p>
 
-<p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
+# 让 Agent 自动分工，复核后只改出错的部分
 
-## 让正在用的 Agent 按要求逐条检查，只改出错的地方
+**ThinkShift** 是一款适用于编程、研究、写作和策划的 [Agent Skill](./.agents/skills/thinkshift/SKILL.md)。它在现有对话中运行，**无需另配模型 API Key**。在 Codex 启用自动分工后，简单修改由主模型直接完成。复杂任务可以交给多个原生子代理，按职责分配推理强度，最后由新的子代理独立复核。
 
-**ThinkShift** 把起草、核对、局部修订和复查放进当前对话。给它一份草稿和几条规则，已经确认的内容就能原样保留。使用 [Agent Skill](./.agents/skills/thinkshift/SKILL.md) 无需另配模型 API Key，也不用运行 Python 或 MCP 服务。
+[![Codex 四轮协作过程。两个子代理分别起草 A 和 C，评审发现 B 有误，修订代理只改 B，最后由新评审复核全部三条。](./assets/replay.gif)](https://zh683.github.io/thinkshift/?lang=zh#replay)
 
-### 直接描述任务，让 Codex 判断是否分工
+**调用五次，只改一行。** 这次 [Codex 实测](./examples/native-review/)使用了一款虚构应用的更新公告。原稿说所有人都能离线使用，评审发现只有 Pro 用户享有该权限。修订代理只改了 B 这一句，搜索标题和导出说明都逐字保留。
 
-用 [uv](https://docs.astral.sh/uv/) 启用一次，之后新开对话即可，无需输入 `$thinkshift`。
+[逐轮回放](https://zh683.github.io/thinkshift/?lang=zh#replay) · [查看五次调用的结果](./examples/native-review/record.json) · [对比三组模拟示例](https://zh683.github.io/thinkshift/?lang=zh#examples)
+
+## 在 Codex 启用自动分工 · v0.5.0
+
+用 [uv](https://docs.astral.sh/uv/) 运行一次以下命令。它会安装 Skill，并在 **Codex 用户级** 指令文件 `$CODEX_HOME/AGENTS.md`（通常是 `~/.codex/AGENTS.md`）中添加一段可移除的规则。
 
 ```sh
 uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
 ```
 
-> 为社区活动中心写首页短标题、前台预约清单和边界验收表。会员每天最多预约两小时，断网只登记意向。请核对三份材料，纠正“断网也能锁定名额”的旧文案。
+**新开对话**，像平常一样描述任务，无需输入 `$thinkshift`。可以试试这段话。
 
-简单改写由主模型直接完成。多项交付或约束相互影响时，主模型按职责分配原生子代理，合并结果后独立复核。可用档位由当前模型和宿主决定，最高可到 `xhigh`、`max`、`ultra`。无法确认档位时使用宿主默认值。宿主用量照常计算。[查看无口令实测](./examples/auto-routing/) · [查看五次调用的定向返工示例](./examples/native-review/)
+> 给社区活动中心写场地预约首页标题、前台操作清单和边界验收表。只有会员能预约，每人每天累计最多两小时。断网只登记意向。纠正旧文案“断网也能锁定名额”，原样保留“请携带会员卡。”
 
-`--auto` 会向 Codex 用户级指令文件添加可移除的规则，影响新对话。把命令末尾的 `--install --auto` 换成 `--auto-status` 可查看配置，换成 `--no-auto` 可移除规则并保留 Skill。仅安装 ZIP 或省略 `--auto` 时，自动匹配取决于宿主。[配置范围和限制](./integrations/codex/README.md#automatic-routing-in-codex)
+[查看 Codex 处理类似任务的实测记录](./examples/auto-routing/)。那次测试中，宿主限制了文件读取，主代理仅依据用户级指令完成了分工。
 
-**局部修订示例**
+Skill 沿用当前 Agent 的权限和用量额度。对话中**无需另配模型 API Key、Python 或 MCP 服务**。把 `--install --auto` 换成 `--auto-status` 可查看配置，换成 `--no-auto` 可移除自动分工规则并保留 Skill。[配置范围、覆盖规则和限制](./integrations/codex/README.md#automatic-routing-in-codex)
 
-| 原稿 | 核对结果 |
-| --- | --- |
-| 所有用户的搜索速度都有提升。 | 原样保留 |
-| 所有用户均可离线使用。 | **仅 Pro 用户可离线使用。** |
-| CSV 导出方式不变。 | 原样保留 |
-
-[在线查看修改前后对比](https://zh683.github.io/thinkshift) · [查看 Skill](./.agents/skills/thinkshift/SKILL.md) · [了解 Python 和 MCP](#工作原理)
+<details>
+<summary><strong>其他使用方式</strong> · ZIP、单次对话、Claude Code、Cursor 或 Antigravity</summary>
 
 ### 在现有 Agent 里使用
 
@@ -72,14 +64,38 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity 
 
 新开对话，直接描述需求，或在 Codex 输入 `$thinkshift`、Claude Code 输入 `/thinkshift`。自动匹配由宿主决定。原版 v0.3.0 和 v0.4.0 可重复执行安装命令升级。请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
 
-### 还可以拿它检查什么？
+</details>
+
+## 还可以拿它检查什么？
 
 | 任务 | 可以直接对 Agent 说 |
 | --- | --- |
+| 代码审查 | 核对界面和 API 是否都要求确认后才能删除记录，只报告问题。 |
 | 迁移方案 | 找出缺少回滚说明的步骤，已确认的负责人和日期不要动。 |
 | 调研报告 | 对照给定资料逐条核对结论，缺证据的标出来，不要编引用。 |
 | 产品需求 | 每条需求都要有可验证的验收条件，只改含糊的条目。 |
 | 短片分镜 | 检查每个镜头里是否都有黄铜灯，保留已确认的对白。 |
+
+欢迎[分享使用案例](https://github.com/zh683/thinkshift/issues/new?template=share_example.yml)。附上提示词、一条规则和实际结果即可，提交前请先替换隐私信息。
+
+## 工作原理
+
+1. **判断是否分工。** 能独立交付的部分可以并行处理。即使只有一份交付物，多条规则互相影响时也可以单独安排复核。要求主代理独立完成即可跳过分工，要求只审不改则只返回问题清单。
+2. **按任务分配推理强度。** 短标题可用 `low`，起草正文可用 `medium`，复核可用 `high`。Skill 会核对当前模型支持的档位，包括可用时的 `xhigh`、`max` 和 `ultra`。无法确认时沿用宿主默认值。仅凭请求档位无法推断实际费用。
+3. **复核完整结果。** 新评审只看任务、资料、规则和合并稿。主代理核对每次修改的差异，逐字保留已通过的条目，再请另一位评审复查全文。
+
+Skill 默认最多允许**两个子代理并发、共八次调用、两轮修订**。用户或宿主设定的更严限制优先。无法分工时会标明“自查”，评审共用上下文时也会说明。若任务明确要求独立复核而宿主无法提供，该项会保留为待核验。
+
+<a id="研究基础为什么不全程高强度"></a>
+
+[阅读分工规则](./.agents/skills/thinkshift/SKILL.md) · [用 Python 3.11+ 离线核对记录](./examples/native-review/#reproduce-or-inspect) · [阅读设计依据](./docs/research.md)
+
+## 可选的 Python 和 MCP 工具
+
+需要重复运行 YAML 流程、指定模型参数、记录用量或导出执行轨迹时，可以使用 Python 3.11+ 运行时。原生 Skill 可独立运行。
+
+<details>
+<summary>体验命令行演示与安装模型扩展</summary>
 
 ### 看看 Python 流程怎么运行
 
@@ -91,11 +107,8 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --as
 uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
 ```
 
-<details>
-<summary>展开分镜终端录屏和可选模型配置</summary>
-
 <p align="center">
-  <img alt="ThinkShift CLI 演示：分级强度瀑布、隔离主审阻断项、并行 MED->HIGH 升级与外科式镜头修补 diff" src="./assets/demo-terminal.gif" width="820" />
+  <img alt="分镜模拟演示，展示复核与镜头修订过程" src="./assets/demo-terminal.gif" width="820" />
 </p>
 
 接真实云端或本地模型运行：
@@ -122,50 +135,24 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 </details>
 
-## 研究基础：为什么不全程高强度？
+<details>
+<summary>配置 YAML 流程、重试和进度回调</summary>
 
-ThinkShift 的架构建立在近期关于推理模型、创意与自纠错的实证与理论发现之上（完整拆解见 [`docs/research.md`](./docs/research.md)）：
-
-| 发现 | 论文（标题/作者/链接已核对；结论为作者自述） | 对 ThinkShift 的启示 |
-| --- | --- | --- |
-| **以正确为导向的推理导致多样性塌缩** | Luyten & van der Schaar（Cambridge, 2026），[*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747)（`arXiv:2601.00747`） | 证明了 *Diversity Decay Theorem*：RL/推理循环把语义熵压成 **“推理单一文化”**。构思阶段保持 `LOW` 强度（`mode: divergent`）。 |
-| **推理收窄多路径探索（`Pass@k`）** | Dang, Baek, Kolter & Raghunathan（CMU, ICLR 2025 SSI-FM workshop），[*Assessing Diversity Collapse in Reasoning*](https://openreview.net/forum?id=AMiKsHLjQh)（OpenReview） · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | 高推理后训练提升单路径收敛，同时压塌其他创意轨迹。 |
-| **发散与收敛解耦，多样性提升约 1.6×（教育任务生成领域）** | Nguyen, Tschiatschek & Singla（MPI-SWS / 维也纳大学, 2025），[*Enhancing Diversity of LLM-Generated Educational Tasks*](https://arxiv.org/abs/2512.23601)（`arXiv:2512.23601`；方法名 CreativeDC） | 在 Python 编程教育任务生成中，把发散探索与收敛约束满足分开，产出**约 1.6× 更多**有区分度、高效用的任务。证据来自该领域，不泛化为对所有创意产出的宣称。 |
-| **过度思考损害 agent 任务** | Cuadron, Li, Gonzalez et al.（UC Berkeley / ETH / CMU, 2025），[*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al.（ICML 2025），[*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | 抑制 agent 工作流中的不必要推理，任务表现提升**约 30%**，算力降低 **43%**。 |
-| **无外部验证时同线程自纠错失效** | Huang et al.（DeepMind, ICLR 2024），[*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al.（TACL 2024），[*Critical Survey*](https://arxiv.org/abs/2406.01297) | 支撑 ThinkShift 的**零泄漏上下文隔离主审**，并以显式 `ChecklistRule` 与 `global_invariants` 为据。 |
-
----
-
-## 工作原理
-
-起草时先快速探索几种写法，复核时再投入更多精力检查约束，发现问题后只重做对应条目。在原生 Skill 中，这是一套工作方法。需要为每一步指定模型强度、记录用量或导出运行轨迹时，可以选用 Python 运行时。
-
-```mermaid
-flowchart LR
-    A["Explore · LOW"] --> B["Draft items · MEDIUM"]
-    B --> C["Check rules · HIGH"]
-    C -->|Pass| D["Deliver"]
-    C -->|"Flag item 2"| E["Repair item 2 only"]
-    E --> C
-```
-
-1. **跨 provider 统一思考强度** — 一次声明 `none | low | medium | high | max`，通用于 Gemini、OpenAI、Anthropic、DeepSeek、Ollama 与 OpenRouter。
-2. **零泄漏主审门 + 全局不变量** — `ProviderRequest` 在结构上**不携带**作者与评审之间的聊天历史。可选的 `global_invariants` 贯穿每个阶段、评审与局部修补，修第 `k` 项不会破坏全局规则。
-3. **异步 DAG 波次 + 并行外科式条目返工** — `await pipeline.arun(..., parallel_patches=True)` 并发运行独立 DAG 分支，并把被拒的 `item_field` 条目按下一升级档（`escalate_to: [high, max]`）并行分发，未动条目逐字保留。
-4. **零 Python 独立 YAML、安全加固 MCP 服务器与免 Key Antigravity 插件** — 直接运行内置 YAML 示例（`thinkshift run --example storyboard`）、接入安全加固的 stdio MCP 评审门（`thinkshift mcp`），或在 Antigravity 中开箱零 API Key 运行原生子代理闭环。
-5. **生产级重试与并发弹性层（`thinkshift.resilience`）** — 内置 `RetryPolicy`（结构化校验反馈重试 + 累计用量记账 + 指数退避 + 异步超时）、`Pipeline(max_concurrency=...)` 并发限流，以及 `context_window` 内相邻修补分组，避免并发脏读。
-
----
+- 按阶段设置 `none | low | medium | high | max`，用 `global_invariants` 将全局规则传给起草、评审和修订阶段。隔离评审请求不携带作者的对话历史。
+- 使用 `await pipeline.arun(..., parallel_patches=True)` 并行执行独立分支，并行修订 `item_field` 中被驳回的条目。`escalate_to` 指定返工时可提升到的档位，`context_window` 提供相邻条目。
+- 用 `RetryPolicy` 设置校验反馈、指数退避和异步超时，通过 `Pipeline(max_concurrency=...)` 限制并发调用。
 
 交互式 `thinkshift demo` 与 `thinkshift run` 命令会显示实时状态，
 包含当前波次、effort 档位与评审/返工轮次。重定向输出与 `--json-out`
 运行不显示实时指示。Python 调用方也可向 `Pipeline.run` 或
-`Pipeline.arun` 传入 `on_event=callback`；每个不可变的
+`Pipeline.arun` 传入 `on_event=callback`。每个不可变的
 `PipelineEvent` 只含阶段 ID 与 effort 档位、波次与轮次编号，
 不含任务提示词或产物。回调在对应 provider 调用之前同步执行，
 包括返工后重跑的下游阶段。回调抛出的异常会中断本次运行。
 
-## 零 Python 独立 YAML（`thinkshift run`）
+<a id="零-python-独立-yamlthinkshift-run"></a>
+
+## 独立 YAML 配置（`thinkshift run`）
 
 不用写 Pydantic 样板——直接在 YAML 里声明 `global_invariants` 与内联 `output_schema`（[`examples/short_film_storyboard/standalone.yaml`](./examples/short_film_storyboard/standalone.yaml)）：
 
@@ -223,7 +210,10 @@ thinkshift run --example storyboard --task "Harbor blackout rescue" --async
 thinkshift run path/to/your-pipeline.yaml --task "Harbor blackout rescue" --async
 ```
 
----
+</details>
+
+<details>
+<summary>集成 Codex CLI、Antigravity 和 MCP 服务</summary>
 
 ## 原生 Agent 集成（Codex CLI 与 Google Antigravity）
 
@@ -254,7 +244,7 @@ GEMINI_API_KEY=... thinkshift demo release-notes --provider antigravity --async
 
 ## MCP 评审门服务器（Claude Code / Cursor / Codex / Antigravity）
 
-ThinkShift 内置零依赖 stdio MCP 服务器（`thinkshift mcp`），暴露三个工具：
+ThinkShift 内置 stdio MCP 服务器（`thinkshift mcp`），暴露三个工具：
 - `isolated_lead_review` — 零作者聊天历史的黑盒主模型评审
 - `run_yaml_pipeline` — 以内联 YAML 文本端到端执行独立 YAML 流水线
 - `list_effort_tiers` — 查看跨 provider 强度映射
@@ -281,7 +271,12 @@ MCP 服务器默认使用真实 provider（`--provider gemini`），评审门不
 }
 ```
 
----
+</details>
+
+<details>
+<summary>对照各模型的推理强度设置</summary>
+
+下表列出 Python 运行时的预设。原生子代理使用当前宿主和模型提供的选项。
 
 ## 跨 Provider 强度映射
 
@@ -297,14 +292,17 @@ MCP 服务器默认使用真实 provider（`--provider gemini`），评审门不
 
 所有 provider 都接受单个模型覆盖（`--model ...`）或按强度路由映射（`model_by_effort={...}`）。
 
----
+</details>
+
+<details>
+<summary>命令行速查与模拟评测</summary>
 
 ## CLI 参考与示例 Benchmark
 
 ```bash
 thinkshift list                                                       # 查看演示与跨 provider 强度映射
-thinkshift demo release-notes --async                                 # 零 key 瀑布 + 外科式修补 diff
-thinkshift run --example storyboard --task "..." --async              # 运行内置 YAML 示例（无需克隆）
+thinkshift demo release-notes --async                                 # 查看模拟审查和局部修订
+thinkshift run --example release-notes --task "..." --async              # 运行内置 YAML 示例（无需克隆）
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # 运行自己的独立 YAML 并导出 HTML 报告
 thinkshift bench storyboard --md-out bench.md                         # 对比 all-low / all-high / thinkshift
 thinkshift mcp --provider gemini                                      # 启动 stdio MCP 评审门服务器
@@ -313,7 +311,7 @@ thinkshift setup codex                                                # 打印�
 
 ### 示例 Benchmark 输出（`thinkshift bench storyboard`）
 
-> ⚠️ **这是 mock 自检，不是真实模型成绩。** 下表由内置的确定性零 key `MockProvider` 生成，仅用于端到端验证 harness 与遥测管道。分数、延迟与成本（包括 `-40%` 这个数字）都来自脚本化的 mock 行为——**不**衡量真实模型质量或真实节省，不应作为 benchmark 结果引用。加 `--provider gemini|openai|anthropic|deepseek|ollama` 可测真实模型，或[提议一个真实世界 benchmark 工作负载](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml)。多模型真实世界 benchmark 包已在路线图上。
+> ⚠️ **下表仅供模拟自检。** 下表由内置的确定性零 key `MockProvider` 生成，仅用于端到端验证 harness 与遥测管道。分数、延迟与成本（包括 `-40%` 这个数字）都来自脚本化的 mock 行为——**不**衡量真实模型质量或真实节省，不应作为 benchmark 结果引用。加 `--provider gemini|openai|anthropic|deepseek|ollama` 可测真实模型，或[提议一个真实世界 benchmark 工作负载](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml)。多模型真实世界 benchmark 包已在路线图上。
 
 | 策略 | QA 门 | 分数 | 阻断项 | 返工 | Tokens（思考） | 延迟 | 成本 | 相对 All-High |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -321,9 +319,11 @@ thinkshift setup codex                                                # 打印�
 | all-high | PASS | 9.0/10 | 0 | 0 | 27,540 (13,800) | 29.4s | $0.2095 | baseline |
 | **thinkshift** | PASS | **9.4/10** | **0** | **1** | **27,053 (8,997)** | **24.2s** | **$0.1254** | **-40%** |
 
----
+</details>
 
 ## 开发
+
+阅读[贡献指南](./CONTRIBUTING.md)，或[提交一个评测任务](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml)。
 
 ```bash
 uv sync --extra dev
@@ -332,11 +332,14 @@ uv run mypy src
 uv run pytest
 ```
 
+<details>
+<summary>路线图与版本记录</summary>
+
 ## 路线图
 
 - [x] 异步并行 DAG 波次与并发外科式条目修补（`v0.2.0`）
 - [x] 跨阶段、评审与局部返工的全局不变量锚点（`v0.2.0`）
-- [x] 零 Python 内联 YAML schema（`thinkshift run`）与本地 Ollama / DeepSeek preset（`v0.2.0`）
+- [x] 内联 YAML schema（`thinkshift run`）与本地 Ollama / DeepSeek preset（`v0.2.0`）
 - [x] 暴露隔离主审门的 stdio MCP 服务器（`v0.2.0`）
 - [x] 原生 Codex CLI 与 Google Antigravity 适配器及 `thinkshift setup`（`v0.2.1`）
 - [x] 阶段认知模式（`divergent | balanced | convergent`）、9 篇论文研究基础与中英双语文档（`v0.2.2`）
@@ -346,6 +349,8 @@ uv run pytest
 - [x] Codex 自动分工、按当前模型能力分配推理强度（`v0.5.0`）
 - [ ] 发布多模型真实世界 benchmark 包（Gemini / OpenAI / Anthropic / DeepSeek / Ollama）
 - [ ] 跨 prompt/模型版本的 trace 回放与回归 diff
+
+</details>
 
 ## 许可证
 

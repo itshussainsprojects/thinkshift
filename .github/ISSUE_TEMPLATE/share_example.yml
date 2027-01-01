@@ -1,0 +1,32 @@
+name: Share an example or routing evidence
+description: Share a small task others can repeat or show how your host handled it.
+title: "[Example] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Chinese are welcome. Replace private details with fictional ones and remove credentials and local paths. A short excerpt is enough.
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt and input
+      description: Give someone enough context to repeat the task. Include any text that must stay unchanged.
+      placeholder: "Fix A (Pickup by 6 pm) to match the 5 pm cutoff. Keep B (Bring your receipt.) unchanged."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you check and what happened?
+      description: Name one rule and quote the relevant result. Mention the host or pipeline you used.
+      placeholder: "In Codex, A changed to “Pickup by 5 pm” and B stayed exactly the same."
+    validations:
+      required: true
+  - type: textarea
+    id: routing
+    attributes:
+      label: Native routing evidence (optional)
+      description: |
+        For a native run, say whether routing was automatic or explicitly requested.
+        Summarize host start and completion events with task names and requested efforts where visible.
+        Distinguish zero calls from an unavailable log. Label offline replays separately.
