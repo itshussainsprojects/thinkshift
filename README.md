@@ -41,6 +41,8 @@
 
 ### Use it with the agent you already have
 
+**Install from a ZIP** · [Download the v0.3.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.3.0/thinkshift-skill-v0.3.0.zip), extract it and place the whole `thinkshift` folder in [your agent’s skills directory](./integrations/codex/README.md). Start a new chat. No Python or uv required.
+
 **One task, no install.** Give an agent with repository access this instruction, followed by your draft and rules. If it cannot open links, paste the [skill text](./.agents/skills/thinkshift/SKILL.md) into the chat.
 
 > Read https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md and apply it here. Check my draft against the brief, fix only failing items and tell me what changed.
@@ -326,6 +328,7 @@ uv run pytest
 - [x] Native Codex CLI & Google Antigravity adapters + `thinkshift setup` (`v0.2.1`)
 - [x] Stage cognitive modes (`divergent | balanced | convergent`), 9-paper research foundations & bilingual EN/ZH docs (`v0.2.2`)
 - [x] Zero-Key Antigravity workspace plugin (`--skill-only` / `--local --install`), hardened MCP review-gate safety, `RetryPolicy` & concurrency resilience layer (`v0.2.2`)
+- [x] Portable Agent Skill, release notes example and live pipeline progress (`v0.3.0`)
 - [ ] Published multi-model real-world benchmark pack (Gemini / OpenAI / Anthropic / DeepSeek / Ollama)
 - [ ] Trace replay & regression diffing across prompt/model revisions
 
