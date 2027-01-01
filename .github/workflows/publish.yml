@@ -1,8 +1,8 @@
 name: Publish to PyPI
 
+# Manual-only until the PyPI trusted publisher is configured.
+# Restore the release trigger once it is set up.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
