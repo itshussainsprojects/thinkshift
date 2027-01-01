@@ -1742,7 +1742,9 @@ class Pipeline:
         preview = " ".join(task_input.split())
         if len(preview) > 96:
             preview = preview[:95].rstrip() + "…"
-        return BenchmarkReport(pipeline_name=self.name, task_preview=preview, rows=rows)
+        return BenchmarkReport(
+            pipeline_name=self.name, task_preview=preview, rows=rows, provider=provider.name
+        )
 
     def _evaluate_with_isolated_judge(
         self,

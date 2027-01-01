@@ -237,6 +237,11 @@ class RunResult(BaseModel):
             "status": self.status,
             "rework_rounds": self.rework_rounds,
             "total_usage": self.total_usage.model_dump(),
+            # The all-high baseline is formula-estimated, never executed;
+            # label it in every export so savings % cannot be quoted as measured.
+            "baseline_all_high_is_estimate": True,
+            "simulated": bool(self.steps)
+            and all(step.model.startswith("mock/") for step in self.steps),
             "baseline_all_high_cost_usd": round(self.baseline_all_high_cost_usd, 6),
             "baseline_all_high_latency_ms": round(self.baseline_all_high_latency_ms, 2),
             "cost_savings_pct": round(self.cost_savings_pct, 1),
@@ -272,6 +277,9 @@ class BenchmarkReport(BaseModel):
     pipeline_name: str
     task_preview: str
     rows: list[BenchmarkRow]
+    # Provenance: which provider produced these numbers. "mock" means the
+    # values are scripted simulation, not measurements; exports must say so.
+    provider: str = "unknown"
 
     def row_for(self, strategy: StrategyName) -> BenchmarkRow | None:
         for row in self.rows:

@@ -148,7 +148,7 @@ def render_run_waterfall(result: RunResult, console: Console | None = None) -> N
         f"[bold]Total:[/bold] ${result.total_usage.cost_usd:.4f} · "
         f"{result.total_usage.latency_ms / 1000:.1f}s · "
         f"{result.total_usage.total_tokens:,} tok ({result.total_usage.thought_tokens:,} thought)\n"
-        f"[bold]vs All-High est:[/bold] ${result.baseline_all_high_cost_usd:.4f} "
+        f"[bold]vs All-High (estimated baseline, not measured):[/bold] ${result.baseline_all_high_cost_usd:.4f} "
         f"([bold green]{cost_delta:+.1f}% cost[/bold green], "
         f"[bold green]{time_delta:+.1f}% time[/bold green])"
     )
@@ -213,6 +213,26 @@ def render_patch_diff(
     )
 
 
+def benchmark_disclosure(report: BenchmarkReport) -> str:
+    """Provenance statement that must travel with any exported benchmark numbers."""
+    if report.provider == "mock":
+        return (
+            "SIMULATED (mock provider): these numbers come from the scripted "
+            "MockProvider self-check of the harness. They are not measurements "
+            "of any real model and must not be quoted as cost or quality results."
+        )
+    if report.provider == "unknown":
+        return (
+            "PROVENANCE NOT RECORDED: the provider that produced these numbers "
+            "was not recorded, so they must not be quoted as measured results."
+        )
+    return (
+        f"Provider: {report.provider}. Single run per strategy on one task; "
+        "no repeats and no controlled comparison, so treat deltas as anecdotal, "
+        "not as a measured saving."
+    )
+
+
 def render_benchmark_table(report: BenchmarkReport, console: Console | None = None) -> None:
     """Render side-by-side benchmark table comparing all-low, all-high, and thinkshift."""
     out = console or Console()
@@ -260,7 +280,11 @@ def render_benchmark_table(report: BenchmarkReport, console: Console | None = No
 
     out.print(
         Panel(
-            Group(table, Text(f"Task: {report.task_preview}", style="dim")),
+            Group(
+                table,
+                Text(f"Task: {report.task_preview}", style="dim"),
+                Text(benchmark_disclosure(report), style="bold yellow"),
+            ),
             title=f"[bold]ThinkShift Benchmark[/bold] · {report.pipeline_name}",
             border_style="bright_white",
             box=box.ROUNDED,
@@ -269,12 +293,20 @@ def render_benchmark_table(report: BenchmarkReport, console: Console | None = No
 
 
 def export_benchmark_markdown(report: BenchmarkReport) -> str:
-    """Export a clean GitHub-flavored Markdown benchmark table ready for README / Show HN."""
+    """Export the benchmark table as Markdown with its provenance disclosure embedded.
+
+    The disclosure is part of the exported text on purpose: with the default
+    mock provider these are simulated self-check numbers, not real results,
+    and they must not be pasted into a README or announcement as if measured.
+    """
     all_high = report.row_for("all-high")
     ref_cost = all_high.cost_usd if all_high and all_high.cost_usd > 0 else 0.0
+    simulated = " (simulated)" if report.provider == "mock" else ""
     lines = [
-        f"## ThinkShift Benchmark — `{report.pipeline_name}`",
+        f"## ThinkShift Benchmark{simulated} — `{report.pipeline_name}`",
         "",
+        f"> ⚠️ {benchmark_disclosure(report)}",
+        ">",
         f"> Task: {report.task_preview}",
         "",
         "| Strategy | QA Gate | Score | Blockers | Reworks | Tokens (Thought) | Latency | Cost | vs All-High |",
@@ -293,7 +325,7 @@ def export_benchmark_markdown(report: BenchmarkReport) -> str:
             f"{row.rework_rounds} | {row.total_tokens:,} ({row.thought_tokens:,}) | "
             f"{row.latency_ms / 1000:.1f}s | ${row.cost_usd:.4f} | {delta} |"
         )
-    lines.append("")
+    lines.extend(["", f"_{benchmark_disclosure(report)}_", ""])
     return "\n".join(lines)
 
 
@@ -332,6 +364,15 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
                     "</tr>"
                 )
 
+    is_mock = bool(result.steps) and all(
+        step.model.startswith("mock/") for step in result.steps
+    )
+    simulated_banner = (
+        '<div class="simulated">SIMULATED (mock provider): scripted self-check '
+        "values, not measurements of any real model. Do not quote as results.</div>"
+        if is_mock
+        else ""
+    )
     html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -359,6 +400,10 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
   .badge.ok {{ background:#18181b; color:#fff; }}
   .badge.patch {{ background:#e4e4e7; color:#18181b; }}
   .badge.reject {{ background:#fee2e2; color:#991b1b; }}
+  .kpi.estimate {{ border-style:dashed; background:transparent; }}
+  .kpi.estimate .val {{ color:var(--muted); }}
+  .note {{ margin-top:16px; font-size:12px; color:var(--muted); }}
+  .simulated {{ border:1.6px dashed #991b1b; color:#991b1b; border-radius:10px; padding:10px 12px; margin-bottom:16px; font-weight:600; }}
   .issue-row td {{ background:#fff7f7; font-size:12px; padding-left:24px; color:#52525b; }}
 </style>
 </head>
@@ -367,9 +412,10 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
     <div class="card">
       <h1>ThinkShift · {escape(result.pipeline_name)}</h1>
       <div class="meta">run #{escape(result.run_id)} · status: {escape(result.status)} · rework rounds: {result.rework_rounds}</div>
+      {simulated_banner}
       <div class="kpis">
         <div class="kpi"><div class="label">Total Cost</div><div class="val">${result.total_usage.cost_usd:.4f}</div></div>
-        <div class="kpi"><div class="label">vs All-High Cost</div><div class="val">{-result.cost_savings_pct:+.1f}%</div></div>
+        <div class="kpi estimate"><div class="label">vs All-High Cost (estimate)</div><div class="val">≈{-result.cost_savings_pct:+.1f}%</div><div class="sub">formula-estimated baseline, not measured</div></div>
         <div class="kpi"><div class="label">Total Latency</div><div class="val">{result.total_usage.latency_ms / 1000:.1f}s</div></div>
         <div class="kpi"><div class="label">Thought Tokens</div><div class="val">{result.total_usage.thought_tokens:,}</div></div>
       </div>
@@ -377,6 +423,7 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
         <thead><tr><th>Step</th><th>Effort</th><th>Status</th><th class="num">Tokens</th><th class="num">Latency</th><th class="num">Cost</th></tr></thead>
         <tbody>{"".join(rows_html)}</tbody>
       </table>
+      <p class="note">The all-high baseline (≈${result.baseline_all_high_cost_usd:.4f}) is estimated by re-pricing each stage at the high-effort model and scaling thought tokens/latency by formula; that run was not executed. Only the per-step rows above were observed in this run.</p>
     </div>
   </div>
 </body>

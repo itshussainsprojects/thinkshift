@@ -26,6 +26,18 @@ In a separate clean context, a coordinator loaded the skill and received a diffe
 
 The locked sentence “Returns go in the blue box.” was preserved. No repair was scheduled. The JSON replay below covers the first run only.
 
+## Provenance
+
+- Host: Codex with native child tools. Model version: **not recorded**.
+- Run date: **not recorded** (this record was added to the repository with v0.4.0).
+- Task: fictional release notes with one deliberately incorrect line (above).
+- Raw record: [`record.json`](./record.json). No host transcript is kept;
+  replay validates sequencing and patch boundaries, not authenticity.
+- The second coordinator test above has no raw record; its model version
+  and date are also not recorded.
+- See the [evidence index](../../docs/evidence.md) for what this record
+  can and cannot support.
+
 ## Reproduce or inspect
 
 To **run again**, give the installed skill this request on a host with native delegation, fresh contexts and per-child effort controls. Answers may vary.
