@@ -1,7 +1,7 @@
 {
   "name": "thinkshift",
   "displayName": "ThinkShift",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Review plans, release notes, specs and storyboards in your agent. Fix only items that break your rules. No separate model API key required.",
   "author": {
     "name": "Zeno",

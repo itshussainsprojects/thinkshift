@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TextIO
 
+from thinkshift import __version__
 from thinkshift.contracts import ChecklistRule, ReviewVerdict
 from thinkshift.effort import (
     ANTHROPIC_EFFORT,
@@ -25,7 +26,7 @@ from thinkshift.yaml_loader import MAX_YAML_BYTES, load_pipeline_yaml
 
 PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOL_VERSIONS: tuple[str, ...] = ("2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "thinkshift-mcp", "version": "0.2.1"}
+SERVER_INFO = {"name": "thinkshift-mcp", "version": __version__}
 
 # Opt-in allowlist directory for run_yaml_pipeline file paths. Unset (the
 # default) means the tool accepts inline YAML text only and never reads a

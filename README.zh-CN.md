@@ -41,6 +41,8 @@
 
 ### 在现有 Agent 里使用
 
+**下载即用** · [下载 v0.3.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.3.0/thinkshift-skill-v0.3.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)，再新开对话。无需安装 Python 或 uv。
+
 **临时用一次**，把下面这句话连同草稿和规则发给能读取 GitHub 的 Agent。若无法打开链接，可直接粘贴 [Skill 正文](./.agents/skills/thinkshift/SKILL.md)。
 
 > 请读取 https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md ，在当前对话里按它的流程核对草稿，只改不符合要求的条目，最后告诉我改了哪里。
@@ -325,6 +327,7 @@ uv run pytest
 - [x] 原生 Codex CLI 与 Google Antigravity 适配器及 `thinkshift setup`（`v0.2.1`）
 - [x] 阶段认知模式（`divergent | balanced | convergent`）、9 篇论文研究基础与中英双语文档（`v0.2.2`）
 - [x] 免 Key Antigravity 自动发现工作区插件（`--skill-only` / `--local --install`）、安全加固 MCP 评审门与 `RetryPolicy` / 并发弹性层（`v0.2.2`）
+- [x] 通用 Agent Skill、产品公告示例和流水线实时进度（`v0.3.0`）
 - [ ] 发布多模型真实世界 benchmark 包（Gemini / OpenAI / Anthropic / DeepSeek / Ollama）
 - [ ] 跨 prompt/模型版本的 trace 回放与回归 diff
 

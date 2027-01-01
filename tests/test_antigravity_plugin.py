@@ -141,6 +141,7 @@ def test_setup_antigravity_local_install_creates_runnable_mcp_plugin(tmp_path: P
     assert init_resp["id"] == 1
     assert init_resp["result"]["protocolVersion"] == "2025-03-26"
     assert init_resp["result"]["serverInfo"]["name"] == "thinkshift-mcp"
+    assert init_resp["result"]["serverInfo"]["version"] == __version__
 
     tools_resp = json.loads(lines[1])
     tool_names = {t["name"] for t in tools_resp["result"]["tools"]}
