@@ -1,484 +1,157 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ThinkShift · Review drafts in your agent</title>
-<meta name="description" content="Check release notes, software specs and storyboards against your rules. See what changes and what stays untouched." />
-<meta property="og:title" content="ThinkShift · Fix only what fails" />
-<meta property="og:description" content="An Agent Skill for reviewing multi-part work in your existing chat. Explore three interactive examples." />
-<meta property="og:image" content="https://raw.githubusercontent.com/zh683/thinkshift/main/assets/social-preview.png" />
-<meta name="twitter:card" content="summary_large_image" />
-<style>
-  :root[data-theme="dark"] {
-    --bg: #0d0e11; --surface: #121316; --surface2: #18191d; --border: rgba(228,228,231,0.72);
-    --border-soft: #2e3038; --shadow: #27272a; --fg: #fafafa; --fg-soft: #d4d4d8;
-    --muted: #a1a1aa; --inv-bg: #fafafa; --inv-fg: #121316; --dot: rgba(228,228,231,0.11);
-    --ok: #4ade80; --rej: #f87171; --warn: #fde047; --info: #38bdf8; --high: #e879f9;
-  }
-  :root[data-theme="light"] {
-    --bg: #f4f4f5; --surface: #ffffff; --surface2: #fafafa; --border: #18181b;
-    --border-soft: #d4d4d8; --shadow: #18181b; --fg: #18181b; --fg-soft: #27272a;
-    --muted: #52525b; --inv-bg: #18181b; --inv-fg: #ffffff; --dot: rgba(24,24,27,0.09);
-    --ok: #15803d; --rej: #b91c1c; --warn: #a16207; --info: #0369a1; --high: #7e22ce;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--fg);
-    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-    padding: 28px 18px 64px;
-  }
-  .wrap { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-  .card {
-    background: var(--surface);
-    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
-    background-size: 20px 20px;
-    border: 1.8px solid var(--border);
-    border-radius: 16px;
-    box-shadow: 6px 6px 0 var(--shadow);
-    padding: 22px 24px;
-  }
-  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand { display: flex; align-items: baseline; gap: 10px; }
-  .brand h1 { font-size: 32px; letter-spacing: -0.03em; font-weight: 800; }
-  .badge-v {
-    font: 700 12px ui-monospace, Consolas, monospace;
-    background: var(--inv-bg); color: var(--inv-fg);
-    padding: 2px 9px; border-radius: 999px;
-  }
-  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .btn {
-    font: 600 12px ui-monospace, Consolas, monospace;
-    padding: 7px 13px; border-radius: 9px; cursor: pointer; text-decoration: none;
-    border: 1.4px solid var(--border); background: var(--surface2); color: var(--fg);
-  }
-  .btn.primary { background: var(--inv-bg); color: var(--inv-fg); }
-  .tagline { margin-top: 8px; color: var(--fg-soft); font-size: 15.5px; font-weight: 500; }
-  .cmdbar {
-    margin-top: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: var(--surface2); border: 1.2px solid var(--border-soft); border-radius: 10px;
-    padding: 10px 14px; font: 12.5px ui-monospace, Consolas, monospace; overflow-x: auto;
-  }
-  .tabs { display: flex; gap: 10px; flex-wrap: wrap; }
-  .tab {
-    font: 600 12.5px ui-monospace, Consolas, monospace;
-    padding: 9px 15px; border-radius: 10px; cursor: pointer;
-    border: 1.4px solid var(--border-soft); background: var(--surface); color: var(--muted);
-  }
-  .tab.active { border-color: var(--border); background: var(--inv-bg); color: var(--inv-fg); }
-  .section-title {
-    font: 700 12px ui-monospace, Consolas, monospace; text-transform: uppercase;
-    letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px;
-  }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .kpi {
-    background: var(--surface2); border: 1.2px solid var(--border-soft);
-    border-radius: 12px; padding: 12px 14px;
-  }
-  .kpi .k { font: 600 11px ui-monospace, Consolas, monospace; color: var(--muted); text-transform: uppercase; }
-  .kpi .v { font: 800 22px ui-monospace, Consolas, monospace; margin-top: 4px; }
-  .kpi .v.ok { color: var(--ok); }
-  .kpi .v.bad { color: var(--rej); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
-  th { font: 700 11px ui-monospace, Consolas, monospace; text-transform: uppercase; color: var(--muted); }
-  .num { text-align: right; font-family: ui-monospace, Consolas, monospace; }
-  .pill {
-    display: inline-block; padding: 2px 8px; border-radius: 6px;
-    font: 700 11px ui-monospace, Consolas, monospace; border: 1px solid var(--border-soft);
-    background: var(--surface2);
-  }
-  .pill.low { color: var(--info); }
-  .pill.med { color: var(--warn); }
-  .pill.high { color: var(--high); }
-  .pill.esc { background: var(--inv-bg); color: var(--inv-fg); }
-  .st-ok { color: var(--ok); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
-  .st-rej { color: var(--rej); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
-  .st-pat { color: var(--info); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
-  .issue-row td { background: rgba(248,113,113,0.08); font-size: 12.5px; padding-left: 20px; }
-  .bench-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
-  .b-card {
-    background: var(--surface2); border: 1.4px solid var(--border-soft); border-radius: 12px; padding: 14px;
-  }
-  .b-card.win { border-color: var(--border); box-shadow: 4px 4px 0 var(--shadow); }
-  .bar-track { height: 8px; border-radius: 999px; background: var(--border-soft); overflow: hidden; margin: 6px 0 10px; }
-  .bar-fill { height: 100%; background: var(--fg); border-radius: 999px; }
-  .bar-fill.ok { background: var(--ok); }
-  .items-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  .item-card {
-    background: var(--surface2); border: 1.4px solid var(--border-soft); border-radius: 12px; padding: 14px;
-  }
-  .item-card.patched { border-color: var(--info); }
-  .item-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .item-tag { font: 700 11px ui-monospace, Consolas, monospace; padding: 2px 7px; border-radius: 999px; }
-  .item-tag.keep { border: 1px solid var(--border-soft); color: var(--muted); }
-  .item-tag.fix { background: var(--inv-bg); color: var(--inv-fg); }
-  .diff-toggle { display: flex; gap: 6px; margin-bottom: 12px; }
-  .kv { font-size: 12.2px; margin-bottom: 4px; }
-  .kv strong { font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
-  .kv.del { color: var(--rej); text-decoration: line-through; opacity: 0.85; }
-  .kv.add { color: var(--ok); }
-  .inv-list { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--fg-soft); }
-  .codeblock {
-    background: var(--surface2); border: 1.2px solid var(--border-soft); border-radius: 10px;
-    padding: 14px; font: 12px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; white-space: pre;
-  }
-  footer { text-align: center; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 8px; }
-  footer a { color: var(--fg); }
-  .headline { margin: 26px 0 4px; font-size: clamp(26px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.04em; }
-  .headline span { color: var(--info); }
-  .setup, .results { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .setup { margin-top: 18px; }
-  .setup label, .notice { color: var(--muted); font-size: 13px; }
-  .notice { margin-top: 12px; }
-  .setup a { color: var(--info); font-size: 13px; }
-  .cmdbar { margin-top: 8px; }
-  #quickCmd, .kv { overflow-wrap: anywhere; }
-  .diff-toggle, .item-hdr { flex-wrap: wrap; }
-  .items-grid, .bench-bars { grid-template-columns: repeat(auto-fit, minmax(min(100%, 286px), 1fr)); }
-  #brief { margin: 6px 0 14px; color: var(--fg-soft); }
-  #itemsGrid .kv { font-size: 14px; }
-  #itemsGrid .kv.add { font-weight: 600; }
-  .diff-toggle .tab { padding: 6px 10px; }
-  .results { justify-content: space-between; }
-  .results h2 { font-size: 21px; letter-spacing: -0.02em; }
-  @media (max-width: 640px) {
-    body { padding: 14px 12px 40px; }
-    .card { padding: 16px; box-shadow: 3px 3px 0 var(--shadow); }
-    .btn, .tab { padding: 7px 9px; }
-    .actions, .tabs { gap: 6px; }
-    .cmdbar { flex-wrap: wrap; }
-    .wrap { gap: 15px; }
-    .headline { margin-top: 18px; }
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThinkShift — Native multi-agent coordination</title>
+  <meta name="description" content="Turn one brief into coordinated native agent work. Replay a real review, inspect targeted edits and install the open-source skill in your agent.">
+  <meta property="og:title" content="ThinkShift · One brief. Agents in sync.">
+  <meta property="og:description" content="Replay five native agents reviewing a draft and fixing one incorrect claim.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://zh683.github.io/thinkshift/social-preview.png">
+  <meta property="og:url" content="https://zh683.github.io/thinkshift/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="showcase.js"></script>
+  <script defer src="examples.js"></script>
 </head>
-<body>
-<div class="wrap">
-  <header class="card">
-    <div class="topbar">
-      <div class="brand">
-        <h1>ThinkShift</h1>
-        <span class="badge-v">v0.5.0</span>
-      </div>
-      <div class="actions">
-        <button class="btn" id="themeBtn" type="button">Light / Dark</button>
-        <a class="btn" href="https://github.com/zh683/thinkshift/blob/main/README.zh-CN.md">中文文档</a>
-        <a class="btn" href="https://github.com/zh683/thinkshift/blob/main/docs/research.md">9 Papers</a>
-        <a class="btn" href="https://github.com/zh683/thinkshift/releases/latest">Releases</a>
-        <a class="btn primary" href="https://github.com/zh683/thinkshift">GitHub Repo ↗</a>
-      </div>
+<body id="top">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ext" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 13 8-13 8Z"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11A9 9 0 1 0 20 15Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1C5.9 1 1 5.9 1 12c0 4.9 3.1 9 7.5 10.5.6.1.8-.2.8-.5v-2.1c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.3-1.6-1.3-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 .9-.3 3.1 1.1a10.7 10.7 0 0 1 5.6 0c2.2-1.4 3.1-1.1 3.1-1.1.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.4.8 1.1.8 2.1v3c0 .3.2.6.8.5A11 11 0 0 0 12 1Z"/></symbol>
+</svg>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img width="34" height="34" src="mark.svg" alt="">ThinkShift</a>
+    <nav>
+      <a href="#replay" data-zh="协同回放">Replay</a>
+      <a href="#examples" data-zh="案例">Examples</a>
+      <a href="#install" data-zh="安装">Install</a>
+      <a href="#contribute" data-zh="参与贡献">Contribute</a>
+    </nav>
+    <div class="tools">
+      <button id="lang" lang="zh-CN">中文</button>
+      <button id="themeBtn" aria-label="Switch color theme"><svg><use href="#moon"/></svg></button>
+      <a class="btn small" href="https://github.com/zh683/thinkshift"><svg><use href="#github"/></svg>GitHub <svg class="mini"><use href="#ext"/></svg></a>
     </div>
-    <h2 class="headline">Check every item. <span>Fix only what fails.</span></h2>
-    <p class="tagline">Ask in plain language. Your agent can handle simple edits directly, split complex tasks across native subagents and choose reasoning effort for each role.</p>
-    <div class="setup">
-      <label for="host">Install the skill with uv</label>
-      <select class="btn" id="host">
-        <option value="codex">Codex</option><option value="claude">Claude Code</option>
-        <option value="cursor">Cursor</option><option value="antigravity">Antigravity</option>
-      </select>
-      <a href="https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md">Read the skill ↗</a>
-    </div>
-    <label id="autoOption" class="notice"><input type="checkbox" id="autoRoute"> Enable automatic routing in Codex user instructions (AGENTS.md)</label>
-    <div class="cmdbar">
-      <code id="quickCmd"></code>
-      <button class="btn primary" id="copyCmd" type="button">Copy command</button>
-    </div>
-    <p class="notice">Start a new chat after installation. No extra model API key or MCP server required. <a style="color:var(--info)" href="https://github.com/zh683/thinkshift/tree/main/examples/native-review">See a five-agent run and its limits</a></p>
-  </header>
-
-  <div class="tabs" aria-label="Examples">
-    <button class="tab active" data-preset="release-notes" type="button">Release notes</button>
-    <button class="tab" data-preset="api-spec" type="button">API design</button>
-    <button class="tab" data-preset="storyboard" type="button">Storyboard</button>
   </div>
-
-  <section class="card">
-    <div class="results">
-      <h2 id="changeCount" aria-live="polite"></h2>
-      <button class="btn" id="copyPrompt" type="button">Copy prompt + draft</button>
-    </div>
-    <p id="brief"></p>
-    <div class="diff-toggle">
-      <button class="tab active" data-diff="split" type="button">Compare</button>
-      <button class="tab" data-diff="before" type="button">Draft</button>
-      <button class="tab" data-diff="after" type="button">Revised</button>
-    </div>
-    <div class="items-grid" id="itemsGrid"></div>
-    <p class="notice">Scripted example. All scores, times and costs below are simulated. Copy the example into your agent to try it yourself.</p>
-  </section>
-
-  <section class="card">
-    <div class="section-title">How the Python pipeline reviewed this draft</div>
-    <p id="presetSub" style="color:var(--muted); margin-bottom:14px; font-size:13px;"></p>
-    <div class="kpis" id="kpiGrid"></div>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>Step</th><th>Effort</th><th>Status</th><th class="num">Tokens</th><th class="num">Time</th><th class="num">Cost</th></tr></thead>
-        <tbody id="waterfallBody"></tbody>
-      </table>
-    </div>
-    <div style="margin-top:14px;">
-      <div class="section-title">Rules for every step</div>
-      <div class="inv-list" id="invList"></div>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="section-title">3-Strategy Benchmark Comparison (Deterministic Zero-Key Harness)</div>
-    <p style="color:var(--muted); font-size:12.5px; margin-bottom:8px;">Same task, same context-isolated judge. Run live with <code>--provider gemini|openai|anthropic|deepseek|ollama</code>.</p>
-    <p style="color:var(--warn); font-size:12.5px; margin-bottom:8px;">⚠️ <strong>Mock self-check, not a real-model result.</strong> The scores, latencies and costs below (including the 9.4/10 score and the -40% figure) come from the built-in deterministic zero-key <code>MockProvider</code> with scripted behavior, purely to verify the harness and telemetry pipeline end to end. They do not measure real model quality or real savings and should not be quoted as benchmark results.</p>
-    <div class="bench-bars" id="benchGrid"></div>
-  </section>
-
-  <section class="card">
-    <div class="section-title">Ready-to-Use Integrations (YAML · Zero-Key Antigravity &amp; Codex · MCP Review Gate · Local Ollama)</div>
-    <div class="tabs" style="margin-bottom:12px;">
-      <button class="tab active" data-snippet="yaml" type="button">Zero-Python YAML CLI</button>
-      <button class="tab" data-snippet="agents" type="button">Antigravity (Zero-Key) &amp; Codex</button>
-      <button class="tab" data-snippet="mcp" type="button">MCP Server (Claude / Cursor)</button>
-      <button class="tab" data-snippet="local" type="button">DeepSeek / Local Ollama</button>
-    </div>
-    <div class="codeblock" id="snippetBox"></div>
-  </section>
-
-  <section class="card">
-    <div class="section-title">Research-Backed Cognitive Architecture — Why Diverge Low, Converge High?</div>
-    <p style="color:var(--fg-soft); font-size:13.5px; margin-bottom:14px;">
-      Even if frontier compute were free, running maximum thinking effort on every stage harms creative ideation and multi-step execution. ThinkShift separates <strong>low-effort divergent exploration</strong> from <strong>context-isolated high-effort convergent critique</strong> (<a href="https://github.com/zh683/thinkshift/blob/main/docs/research.md" style="color:var(--info);">full 9-paper bibliography &amp; analysis ↗</a>):
-    </p>
-    <div class="items-grid">
-      <div class="item-card">
-        <div class="item-hdr"><strong>Diversity Decay Theorem</strong><span class="item-tag fix">Cambridge · 2026</span></div>
-        <div class="kv">Correctness-driven reasoning RL slashes semantic entropy into a rigid "reasoning monoculture", suppressing creative solutions.</div>
-        <div class="kv"><a href="https://arxiv.org/abs/2601.00747" style="color:var(--info);">Luyten &amp; van der Schaar (arXiv:2601.00747) ↗</a></div>
+</header>
+<main>
+  <section class="hero wrap">
+    <div class="intro">
+      <a href="https://github.com/zh683/thinkshift/releases/latest" class="eyebrow"><b>v0.5.0</b> <span data-zh="开源 Agent 技能">Open-source agent skill</span><svg class="mini"><use href="#ext"/></svg></a>
+      <h1><span data-zh="一句需求，">One brief.</span><br><span data-zh="多位助手">Agents </span><em data-zh="协同。">in sync.</em></h1>
+      <p data-zh="简单任务直接完成。复杂任务由主模型分配给原生子代理，按难度选择推理强度，复核后只改出错的部分。">ThinkShift splits complex tasks across native subagents, sets reasoning effort by role, and fixes only what fails review.</p>
+      <div class="actions">
+        <a class="btn solid" href="#install"><span data-zh="安装 ThinkShift">Install ThinkShift</span><svg><use href="#arrow"/></svg></a>
+        <a class="btn" id="watch" href="#replay"><svg class="mini"><use href="#play"/></svg><span data-zh="观看协同回放">Watch replay</span></a>
       </div>
-      <div class="item-card">
-        <div class="item-hdr"><strong>Diversity Collapse in Reasoning</strong><span class="item-tag fix">CMU · 2025–26</span></div>
-        <div class="kv">Reasoning fine-tuning boosts narrow <code>Pass@1</code> while collapsing multi-path <code>Pass@k</code> exploration and strategic diversity.</div>
-        <div class="kv"><a href="https://openreview.net/forum?id=AMiKsHLjQh" style="color:var(--info);">Dang et al. (ICLR 2025 SSI-FM workshop, OpenReview) ↗</a> · <a href="https://arxiv.org/abs/2607.19523" style="color:var(--info);">arXiv:2607.19523 ↗</a></div>
+      <div class="fine" data-zh="沿用现有 Agent，无需额外的模型 API Key。">Runs in your agent. No extra model API key.</div>
+    </div>
+    <div class="figure" aria-hidden="true"><img src="stack.svg" width="640" height="490" alt=""></div>
+  </section>
+  <section class="band" id="replay">
+    <div class="wrap section">
+      <div class="eyebrow"><i></i><span data-zh="原生 Agent 协同回放">Native agent replay</span></div>
+      <div class="heading">
+        <h2 data-zh="五个子代理，只改一行。">Five agents. One line fixed.</h2>
+        <a href="https://github.com/zh683/thinkshift/tree/main/examples/native-review"><span data-zh="查看原始记录">View run record</span> <svg class="mini"><use href="#ext"/></svg></a>
       </div>
-      <div class="item-card">
-        <div class="item-hdr"><strong>Decoupled Diverge → Converge</strong><span class="item-tag fix">MPI-SWS · 2025</span></div>
-        <div class="kv">In Python programming educational-task generation, separating divergent exploration from convergent constraint verification yields <strong>~1.6× more distinct high-utility tasks</strong> (domain-specific evidence, not a general creative-output claim).</div>
-        <div class="kv"><a href="https://arxiv.org/abs/2512.23601" style="color:var(--info);">Nguyen, Tschiatschek &amp; Singla, <em>Enhancing Diversity of LLM-Generated Educational Tasks</em> (CreativeDC, arXiv:2512.23601) ↗</a></div>
+      <p class="sub" data-zh="这次 Codex 实测使用了一款虚构应用的更新公告。只有该应用的 Pro 用户能离线使用，看看子代理如何发现并纠正错误承诺。">In this real Codex run, a fictional app offers offline access only on Pro. Can the reviewer catch the mistake?</p>
+      <div class="player" id="player">
+        <div class="playerbar">
+          <div><span class="indicator"></span><span data-zh="发布公告">Release notes</span> <span class="muted">/</span> <span id="wave"></span></div>
+          <div class="controls">
+            <button id="prev" aria-label="Previous wave"><svg class="reverse"><use href="#arrow"/></svg></button>
+            <button id="playback"></button>
+            <button id="next" aria-label="Next wave"><svg><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="console">
+          <div id="steps" role="group" aria-label="Waves"></div>
+          <div class="output" aria-live="polite" aria-atomic="true">
+            <div id="resultHead"></div>
+            <div id="lines"></div>
+            <div id="annotation"></div>
+          </div>
+        </div>
       </div>
-      <div class="item-card">
-        <div class="item-hdr"><strong>Overthinking &amp; Self-Review Limits</strong><span class="item-tag fix">Berkeley · DeepMind</span></div>
-        <div class="kv">Curbing agentic overthinking lifts performance ~30% at -43% compute, while isolated external review beats biased same-thread self-critique.</div>
-        <div class="kv"><a href="https://arxiv.org/abs/2502.08235" style="color:var(--info);">Cuadron et al. (arXiv:2502.08235) ↗</a> · <a href="https://arxiv.org/abs/2310.01798" style="color:var(--info);">Huang et al. (ICLR 2024) ↗</a></div>
-      </div>
+      <div class="caption"><span data-zh="档位来自原始请求。回放在本地播放，不调用模型。">Efforts shown are requested tiers. Playback runs locally without model calls.</span>
+        <a href="https://github.com/zh683/thinkshift/tree/main/examples/auto-routing" data-zh="查看免口令实测 ↗">See automatic routing in action ↗</a></div>
     </div>
   </section>
-
-  <footer>
-    Built by <a href="https://github.com/zh683">Zeno (@zh683)</a> · MIT License · <a href="https://github.com/zh683/thinkshift">zh683/thinkshift</a>
-  </footer>
-</div>
-
-<script>
-const DATA = {"storyboard": {"key": "storyboard", "title": "Short-Film Script & Storyboard", "subtitle": "LOW beats → MED script → MED 6-shot storyboard → HIGH isolated director review → parallel MED→HIGH shot patch", "task": "Create a 30-second neo-noir short film script and 6-shot storyboard: during a stormy harbor blackout, retiring lighthouse keeper Mina (in a drenched yellow raincoat) must relay one final Morse signal with her brass lantern to guide a stranded ferry home.", "stage_id": "storyboard", "item_field": "shots", "global_invariants": ["Setting stays strictly in a stormy blackout night harbor — never switch to daylight or calm weather.", "Protagonist Mina wears a drenched yellow raincoat and carries a dented brass lantern throughout.", "Emotional arc must resolve via the ferry answering Mina's manual Morse flashes across the breakwater."], "trace": {"pipeline_name": "short-film-storyboard", "run_id": "d8efa4", "strategy": "thinkshift", "status": "approved", "rework_rounds": 1, "total_usage": {"input_tokens": 15640, "output_tokens": 4865, "thought_tokens": 9991, "latency_ms": 22820.5, "cost_usd": 0.143831}, "baseline_all_high_cost_usd": 0.182138, "baseline_all_high_latency_ms": 26497.25, "cost_savings_pct": 21.0, "latency_savings_pct": 13.9, "final_verdict": {"decision": "approve", "score": 9.4, "summary": "All 6 shots maintain strict night-storm continuity, coherent camera grammar, and clear emotional payoff.", "issues": []}, "steps": [{"step_index": 1, "stage_id": "beat_sheet", "kind": "stage", "role": "Story Architect", "model": "mock/fast-tier", "effort": "low", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 1100, "output_tokens": 560, "thought_tokens": 260, "latency_ms": 1550.0, "cost_usd": 0.001259}, "verdict": null}, {"step_index": 2, "stage_id": "script", "kind": "stage", "role": "Screenwriter", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 3, "stage_id": "storyboard", "kind": "stage", "role": "Cinematographer", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "6 shots", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 4, "stage_id": "director_gate", "kind": "review", "role": "Lead Film Director", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 0, "context_isolated": true, "patched_targets": [], "status": "rejected", "detail": "2 blockers (6.4)", "usage": {"input_tokens": 3360, "output_tokens": 579, "thought_tokens": 2668, "latency_ms": 5390.0, "cost_usd": 0.0414855}, "verdict": {"decision": "reject", "score": 6.4, "summary": "Rejected with 2 continuity/narrative blocker(s); targeted rework required.", "issues": [{"target": "shots[2]", "rule": "continuity", "severity": "blocker", "reason": "Wardrobe & time-of-day break: dry trench coat / sunlit gallery contradicts drenched yellow raincoat night storm.", "fix_hint": "Keep Mina in the drenched yellow raincoat inside the storm-lashed lantern room with the rusted manual lever snapping."}, {"target": "shots[4]", "rule": "emotional_arc", "severity": "blocker", "reason": "Skips Beat #4 climax with sudden daylight dock and unmotivated 360 whip spin.", "fix_hint": "Show the ferry answering Mina's Morse pulses across the dark stormy channel with a steady telephoto maritime shot."}]}}, {"step_index": 5, "stage_id": "storyboard", "kind": "patch", "role": "Cinematographer", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": "medium", "round_index": 1, "context_isolated": false, "patched_targets": ["shots[2]", "shots[4]"], "status": "patched", "detail": "fixed 2/6 shots (parallel)", "usage": {"input_tokens": 4160, "output_tokens": 1048, "thought_tokens": 3496, "latency_ms": 4116.0, "cost_usd": 0.056864}, "verdict": null}, {"step_index": 6, "stage_id": "director_gate", "kind": "review", "role": "Lead Film Director", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 1, "context_isolated": true, "patched_targets": [], "status": "approved", "detail": "PASS (9.4)", "usage": {"input_tokens": 2720, "output_tokens": 318, "thought_tokens": 1467, "latency_ms": 2964.5000000000005, "cost_usd": 0.0247265}, "verdict": {"decision": "approve", "score": 9.4, "summary": "All 6 shots maintain strict night-storm continuity, coherent camera grammar, and clear emotional payoff.", "issues": []}}], "artifacts": {"beat_sheet": {"title": "The Last Lantern", "logline": "In a rain-soaked harbor town on blackout night, a retiring lighthouse keeper relays one final Morse signal to guide a stranded ferry home.", "beats": [{"beat_number": 1, "name": "Blackout Alarm", "summary": "Storm kills harbor grid; Mina grabs her soaked yellow raincoat and brass lantern."}, {"beat_number": 2, "name": "The Spiral Climb", "summary": "Mina climbs the leaking lighthouse stairs as distant ferry foghorns echo."}, {"beat_number": 3, "name": "Broken Shutter", "summary": "The main Fresnel shutter jams; Mina risks manually pulsing the backup brass lantern."}, {"beat_number": 4, "name": "Harbor Response", "summary": "The ferry answers with three horn blasts and turns safely into the channel."}]}, "script": {"title": "The Last Lantern", "scenes": [{"scene_number": 1, "heading": "EXT. HARBOR PIER - NIGHT (HEAVY RAIN)", "action": "Harbor floodlights snap dark. MINA (62), in a drenched yellow raincoat, ignites a dented brass lantern.", "dialogue": "MINA: Grid's gone. Forty passengers still outside the breakwater."}, {"scene_number": 2, "heading": "INT. LIGHTHOUSE LANTERN ROOM - NIGHT", "action": "Rain lashes the curved glass. Mina pulls the rusted shutter lever—it snaps clean off. She lifts the brass lantern to the window.", "dialogue": "MINA: Old steel quits. Steady hands don't."}, {"scene_number": 3, "heading": "EXT. BREAKWATER CHANNEL - NIGHT", "action": "Through sheets of rain, rhythmic warm flashes cut across the black water. The ferry's searchlight swings in reply.", "dialogue": "FERRY CAPTAIN (V.O. RADIO): Copy your bearing, Keeper. Coming home."}]}, "storyboard": {"title": "The Last Lantern", "total_duration_sec": 28.5, "shots": [{"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}, {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}, {"shot_number": 3, "framing": "Close-up", "camera_move": "Tight push-in on hands", "visual": "Inside the storm-lashed lantern room, rain streams off Mina's drenched yellow raincoat sleeves as she yanks the rusted Fresnel shutter lever—it snaps clean off.", "wardrobe_props": "Drenched yellow raincoat, snapped iron lever, lit brass lantern", "audio_cue": "Rusted bolt shearing, rain hammering curved glass", "duration_sec": 4.0}, {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}, {"shot_number": 5, "framing": "Extreme wide maritime shot", "camera_move": "Steady telephoto hold across black waves", "visual": "Across black storm-tossed waves, Mina's warm brass pulses pierce the rain; the ferry's searchlight swings in reply and turns safely into the channel.", "wardrobe_props": "Ferry bridge searchlight, rhythmic warm lighthouse pulses", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}, {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}]}}}, "benchmark": {"pipeline_name": "short-film-storyboard", "task_preview": "Create a 30-second neo-noir short film script and 6-shot storyboard: during a stormy harbor bla…", "rows": [{"strategy": "all-low", "status": "FAIL", "eval_score": 5.0, "blockers_remaining": 3, "rework_rounds": 0, "input_tokens": 3300, "output_tokens": 1680, "thought_tokens": 780, "latency_ms": 4650.0, "cost_usd": 0.003777}, {"strategy": "all-high", "status": "PASS", "eval_score": 9.0, "blockers_remaining": 0, "rework_rounds": 0, "input_tokens": 9600, "output_tokens": 4140, "thought_tokens": 13800, "latency_ms": 29400.0, "cost_usd": 0.20949}, {"strategy": "thinkshift", "status": "PASS", "eval_score": 9.4, "blockers_remaining": 0, "rework_rounds": 1, "input_tokens": 13560, "output_tokens": 4562, "thought_tokens": 8979, "latency_ms": 23996.5, "cost_usd": 0.1254475}]}, "items": [{"index": 0, "label": "shots[0]", "patched": false, "before": {"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}, "after": {"shot_number": 1, "framing": "Wide establishing shot", "camera_move": "Slow crane down through heavy rain", "visual": "Blackout sweeps across the harbor pier; Mina stands by the jetty in a drenched yellow raincoat lighting a dented brass lantern.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Transformer pop, pouring rain, distant ferry foghorn", "duration_sec": 5.0}}, {"index": 1, "label": "shots[1]", "patched": false, "before": {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}, "after": {"shot_number": 2, "framing": "Medium tracking shot", "camera_move": "Handheld follow up spiral iron stairs", "visual": "Mina climbs breathlessly; water drips off her yellow raincoat hem while warm lantern light strobes across wet stone walls.", "wardrobe_props": "Drenched yellow raincoat, lit brass lantern", "audio_cue": "Clanging boots, whistling gale, second urgent foghorn", "duration_sec": 4.5}}, {"index": 2, "label": "shots[2]", "patched": true, "before": {"shot_number": 3, "framing": "Medium shot", "camera_move": "Static shot", "visual": "Inside a dry sunlit gallery, Mina in a crisp dry trench coat casually flips a modern digital switch.", "wardrobe_props": "Dry beige trench coat, digital console", "audio_cue": "Rusted bolt shearing, rain hammering glass", "duration_sec": 4.0}, "after": {"shot_number": 3, "framing": "Close-up", "camera_move": "Tight push-in on hands", "visual": "Inside the storm-lashed lantern room, rain streams off Mina's drenched yellow raincoat sleeves as she yanks the rusted Fresnel shutter lever—it snaps clean off.", "wardrobe_props": "Drenched yellow raincoat, snapped iron lever, lit brass lantern", "audio_cue": "Rusted bolt shearing, rain hammering curved glass", "duration_sec": 4.0}}, {"index": 3, "label": "shots[3]", "patched": false, "before": {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}, "after": {"shot_number": 4, "framing": "Extreme close-up", "camera_move": "Locked-off lens with rain droplets on glass", "visual": "Mina raises the dented brass lantern against the rain-streaked pane and shutters the flame with her palm in crisp Morse cadence.", "wardrobe_props": "Drenched yellow raincoat cuff, dented brass lantern", "audio_cue": "Rhythmic click of lantern shutter, steady breathing", "duration_sec": 4.5}}, {"index": 4, "label": "shots[4]", "patched": true, "before": {"shot_number": 5, "framing": "Unmotivated drone spin", "camera_move": "Fast 360-degree whip spin", "visual": "The ferry is already docked in calm morning fog while Mina smiles from the parking lot.", "wardrobe_props": "Calm daylight dock, parked cars", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}, "after": {"shot_number": 5, "framing": "Extreme wide maritime shot", "camera_move": "Steady telephoto hold across black waves", "visual": "Across black storm-tossed waves, Mina's warm brass pulses pierce the rain; the ferry's searchlight swings in reply and turns safely into the channel.", "wardrobe_props": "Ferry bridge searchlight, rhythmic warm lighthouse pulses", "audio_cue": "Radio crackle: 'Copy your bearing, Keeper. Coming home.' + three horn blasts", "duration_sec": 5.5}}, {"index": 5, "label": "shots[5]", "patched": false, "before": {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}, "after": {"shot_number": 6, "framing": "Medium close-up", "camera_move": "Gentle pull-back from lantern room window", "visual": "Exhausted Mina lowers the warm brass lantern in her wet yellow raincoat, watching the ferry lights glide safely past the breakwater.", "wardrobe_props": "Drenched yellow raincoat, warm brass lantern", "audio_cue": "Softening rain, warm low cello sustain", "duration_sec": 5.0}}]}, "api-spec": {"key": "api-spec", "title": "Billing Ledger API Spec Review", "subtitle": "LOW requirements → MED 4-endpoint API spec → HIGH isolated architect review → parallel MED→HIGH endpoint patch", "task": "Design a v1 REST API specification for a production billing-ledger service supporting account lookup, charges, refunds, and immutable ledger listing.", "stage_id": "api_spec", "item_field": "endpoints", "global_invariants": ["All money-moving write endpoints must require an Idempotency-Key header.", "All list/collection GET endpoints must enforce bounded cursor pagination (max 100)."], "trace": {"pipeline_name": "api-spec-review", "run_id": "7dfdd9", "strategy": "thinkshift", "status": "approved", "rework_rounds": 1, "total_usage": {"input_tokens": 13490, "output_tokens": 3685, "thought_tokens": 8941, "latency_ms": 18420.5, "cost_usd": 0.134083}, "baseline_all_high_cost_usd": 0.125369, "baseline_all_high_latency_ms": 17939.25, "cost_savings_pct": -7.0, "latency_savings_pct": -2.7, "final_verdict": {"decision": "approve", "score": 9.3, "summary": "All money-moving endpoints enforce idempotency and list endpoints use bounded cursor pagination.", "issues": []}, "steps": [{"step_index": 1, "stage_id": "requirements", "kind": "stage", "role": "Product Analyst", "model": "mock/fast-tier", "effort": "low", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 1100, "output_tokens": 560, "thought_tokens": 260, "latency_ms": 1550.0, "cost_usd": 0.001259}, "verdict": null}, {"step_index": 2, "stage_id": "api_spec", "kind": "stage", "role": "Backend Engineer", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "4 endpoints", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null}, {"step_index": 3, "stage_id": "architect_gate", "kind": "review", "role": "Principal API Architect", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 0, "context_isolated": true, "patched_targets": [], "status": "rejected", "detail": "2 blockers (6.2)", "usage": {"input_tokens": 3360, "output_tokens": 579, "thought_tokens": 2668, "latency_ms": 5390.0, "cost_usd": 0.0414855}, "verdict": {"decision": "reject", "score": 6.2, "summary": "Rejected with 2 API safety blocker(s).", "issues": [{"target": "endpoints[1]", "rule": "idempotency", "severity": "blocker", "reason": "Money-moving endpoint /v1/charges omits mandatory Idempotency-Key protection.", "fix_hint": "Set idempotency_required=True and document Idempotency-Key header in summary."}, {"target": "endpoints[3]", "rule": "pagination", "severity": "blocker", "reason": "List endpoint /v1/ledger/entries returns unbounded rows, risking OOM under large ledgers.", "fix_hint": "Switch pagination to 'cursor (max 100)'."}]}}, {"step_index": 4, "stage_id": "api_spec", "kind": "patch", "role": "Backend Engineer", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": "medium", "round_index": 1, "context_isolated": false, "patched_targets": ["endpoints[1]", "endpoints[3]"], "status": "patched", "detail": "fixed 2/4 endpoints (parallel)", "usage": {"input_tokens": 4160, "output_tokens": 1048, "thought_tokens": 3496, "latency_ms": 4116.0, "cost_usd": 0.056864}, "verdict": null}, {"step_index": 5, "stage_id": "architect_gate", "kind": "review", "role": "Principal API Architect", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 1, "context_isolated": true, "patched_targets": [], "status": "approved", "detail": "PASS (9.3)", "usage": {"input_tokens": 2720, "output_tokens": 318, "thought_tokens": 1467, "latency_ms": 2964.5000000000005, "cost_usd": 0.0247265}, "verdict": {"decision": "approve", "score": 9.3, "summary": "All money-moving endpoints enforce idempotency and list endpoints use bounded cursor pagination.", "issues": []}}], "artifacts": {"requirements": {"service_name": "billing-ledger-api", "core_entities": ["Account", "Charge", "Refund", "LedgerEntry"], "non_functional_rules": ["All write endpoints that move money must require Idempotency-Key header.", "All list endpoints must enforce cursor pagination with bounded limit."]}, "api_spec": {"service_name": "billing-ledger-api", "version": "v1", "endpoints": [{"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}, {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge (requires Idempotency-Key header)", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries with cursor pagination", "idempotency_required": false, "pagination": "cursor (max 100)", "auth_scope": "billing:read"}]}}}, "benchmark": {"pipeline_name": "api-spec-review", "task_preview": "Design a v1 REST API specification for a production billing-ledger service supporting account l…", "rows": [{"strategy": "all-low", "status": "FAIL", "eval_score": 4.7, "blockers_remaining": 3, "rework_rounds": 0, "input_tokens": 2200, "output_tokens": 1120, "thought_tokens": 520, "latency_ms": 3100.0, "cost_usd": 0.002518}, {"strategy": "all-high", "status": "PASS", "eval_score": 8.9, "blockers_remaining": 0, "rework_rounds": 0, "input_tokens": 6400, "output_tokens": 2760, "thought_tokens": 9200, "latency_ms": 19600.0, "cost_usd": 0.13966}, {"strategy": "thinkshift", "status": "PASS", "eval_score": 9.3, "blockers_remaining": 0, "rework_rounds": 1, "input_tokens": 11410, "output_tokens": 3382, "thought_tokens": 7929, "latency_ms": 19596.5, "cost_usd": 0.1156995}]}, "items": [{"index": 0, "label": "endpoints[0]", "patched": false, "before": {"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}, "after": {"method": "GET", "path": "/v1/accounts/{account_id}", "summary": "Fetch account balance and status", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:read"}}, {"index": 1, "label": "endpoints[1]", "patched": true, "before": {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge", "idempotency_required": false, "pagination": "none", "auth_scope": "billing:write"}, "after": {"method": "POST", "path": "/v1/charges", "summary": "Create a customer charge (requires Idempotency-Key header)", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}}, {"index": 2, "label": "endpoints[2]", "patched": false, "before": {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}, "after": {"method": "POST", "path": "/v1/refunds", "summary": "Issue a partial or full refund", "idempotency_required": true, "pagination": "none", "auth_scope": "billing:write"}}, {"index": 3, "label": "endpoints[3]", "patched": true, "before": {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries", "idempotency_required": false, "pagination": "unbounded", "auth_scope": "billing:read"}, "after": {"method": "GET", "path": "/v1/ledger/entries", "summary": "List immutable ledger entries with cursor pagination", "idempotency_required": false, "pagination": "cursor (max 100)", "auth_scope": "billing:read"}}]}};
-DATA["release-notes"] = {"key": "release-notes", "title": "Product Release Notes", "subtitle": "LOW angles -> MED draft -> HIGH fact check -> fix one inaccurate claim.", "task": "Write three release notes for customers using the confirmed product facts.", "stage_id": "notes", "item_field": "lines", "global_invariants": ["Search is faster for everyone. Offline access is limited to Pro. CSV export is unchanged.", "Keep the three entries in the order search, offline access, CSV export."], "trace": {"pipeline_name": "release-notes", "run_id": "251d88", "strategy": "thinkshift", "status": "approved", "rework_rounds": 1, "total_usage": {"input_tokens": 11410, "output_tokens": 3161, "thought_tokens": 7193, "latency_ms": 18420.5, "cost_usd": 0.105651}, "baseline_all_high_cost_usd": 0.125369, "baseline_all_high_latency_ms": 17939.25, "cost_savings_pct": 15.7, "latency_savings_pct": -2.7, "final_verdict": {"decision": "approve", "score": 9.0, "summary": "[MOCK] All three facts match.", "issues": []}, "steps": [{"step_index": 1, "stage_id": "brief", "kind": "stage", "role": "Product editor", "model": "mock/fast-tier", "effort": "low", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "ok", "usage": {"input_tokens": 1100, "output_tokens": 560, "thought_tokens": 260, "latency_ms": 1550.0, "cost_usd": 0.001259}, "verdict": null, "attempts": 1}, {"step_index": 2, "stage_id": "notes", "kind": "stage", "role": "Release writer", "model": "mock/balanced-tier", "effort": "medium", "escalated_from": null, "round_index": 0, "context_isolated": false, "patched_targets": [], "status": "ok", "detail": "3 lines", "usage": {"input_tokens": 2150, "output_tokens": 1180, "thought_tokens": 1050, "latency_ms": 4400.0, "cost_usd": 0.009748}, "verdict": null, "attempts": 1}, {"step_index": 3, "stage_id": "editor_gate", "kind": "review", "role": "Fact checker", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 0, "context_isolated": true, "patched_targets": [], "status": "rejected", "detail": "1 blockers (6.0)", "usage": {"input_tokens": 3360, "output_tokens": 579, "thought_tokens": 2668, "latency_ms": 5390.0, "cost_usd": 0.0414855}, "verdict": {"decision": "reject", "score": 6.0, "summary": "[MOCK] One unsupported claim.", "issues": [{"target": "lines[1]", "rule": "eligibility", "severity": "blocker", "reason": "The draft promises offline access to everyone.", "fix_hint": "Specify that only Pro users get offline access."}]}, "attempts": 1}, {"step_index": 4, "stage_id": "notes", "kind": "patch", "role": "Release writer", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": "medium", "round_index": 1, "context_isolated": false, "patched_targets": ["lines[1]"], "status": "patched", "detail": "fixed 1/3 lines", "usage": {"input_tokens": 2080, "output_tokens": 524, "thought_tokens": 1748, "latency_ms": 4116.0, "cost_usd": 0.028432}, "verdict": null, "attempts": 1}, {"step_index": 5, "stage_id": "editor_gate", "kind": "review", "role": "Fact checker", "model": "mock/lead-reviewer", "effort": "high", "escalated_from": null, "round_index": 1, "context_isolated": true, "patched_targets": [], "status": "approved", "detail": "PASS (9.0)", "usage": {"input_tokens": 2720, "output_tokens": 318, "thought_tokens": 1467, "latency_ms": 2964.5000000000005, "cost_usd": 0.0247265}, "verdict": {"decision": "approve", "score": 9.0, "summary": "[MOCK] All three facts match.", "issues": []}, "attempts": 1}], "artifacts": {"brief": {"angles": ["Lead with the benefit.", "Lead with who gets the update."]}, "notes": {"lines": [{"text": "Search is faster for everyone."}, {"text": "Offline access is available only on Pro."}, {"text": "CSV export is unchanged."}]}}}, "benchmark": {"pipeline_name": "release-notes", "task_preview": "Write three release notes for customers using the confirmed product facts.", "rows": [{"strategy": "all-low", "status": "FAIL", "eval_score": 6.0, "blockers_remaining": 1, "rework_rounds": 0, "input_tokens": 2200, "output_tokens": 1120, "thought_tokens": 520, "latency_ms": 3100.0, "cost_usd": 0.002518}, {"strategy": "all-high", "status": "PASS", "eval_score": 9.0, "blockers_remaining": 0, "rework_rounds": 0, "input_tokens": 6400, "output_tokens": 2760, "thought_tokens": 9200, "latency_ms": 19600.0, "cost_usd": 0.13966}, {"strategy": "thinkshift", "status": "PASS", "eval_score": 9.0, "blockers_remaining": 0, "rework_rounds": 1, "input_tokens": 11410, "output_tokens": 3161, "thought_tokens": 7193, "latency_ms": 18420.5, "cost_usd": 0.105651}]}, "items": [{"index": 0, "label": "Line 1", "patched": false, "before": {"text": "Search is faster for everyone."}, "after": {"text": "Search is faster for everyone."}}, {"index": 1, "label": "Line 2", "patched": true, "before": {"text": "Offline access is available to everyone."}, "after": {"text": "Offline access is available only on Pro."}}, {"index": 2, "label": "Line 3", "patched": false, "before": {"text": "CSV export is unchanged."}, "after": {"text": "CSV export is unchanged."}}]};
-const SNIPPETS = {
-  yaml: `# Run the bundled YAML example — zero Python code, no clone required
-uvx --from git+https://github.com/zh683/thinkshift thinkshift run --example release-notes --task "Write customer release notes" --async`,
-  agents: `# 1. Install Zero-Key Native Subagent Plugin for Antigravity (no API key needed):
-thinkshift setup antigravity --install --skill-only
-
-# 2. Full Antigravity plugin + local MCP server, or Codex CLI setup:
-thinkshift setup antigravity --provider gemini --local --install
-thinkshift setup codex --provider openai
-
-# 3. Or orchestrate Codex CLI / Antigravity directly as a ThinkShift backend:
-thinkshift demo release-notes --provider codex --async`,
-  mcp: `// Add ThinkShift as an isolated Lead Reviewer MCP server in Claude Code / Cursor:
-{
-  "mcpServers": {
-    "thinkshift": {
-      "command": "uvx",
-      "args": [
-        "--from", "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git",
-        "thinkshift", "mcp", "--provider", "gemini"
-      ]
-    }
-  }
-}`,
-  local: `# DeepSeek (NONE/LOW/MED -> deepseek-flash, HIGH/MAX -> deepseek-v4-pro)
-DEEPSEEK_API_KEY=... thinkshift demo release-notes --provider deepseek --async
-
-# Local Ollama (zero API cost: qwen3:8b -> deepseek-r1:14b)
-thinkshift demo release-notes --provider ollama --async`
-};
-
-let activePreset = "release-notes";
-let diffMode = "split";
-
-function esc(s) {
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-}
-
-function render() {
-  const d = DATA[activePreset];
-  const t = d.trace;
-  document.getElementById("presetSub").textContent = d.subtitle;
-  const changed = d.items.filter(it => it.patched).length;
-  document.getElementById("changeCount").textContent =
-    changed + " of " + d.items.length + " changed · " + (d.items.length - changed) + " preserved";
-  document.getElementById("brief").textContent = d.global_invariants.join(" ");
-  document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", b.dataset.preset === activePreset));
-  document.querySelectorAll("[data-diff]").forEach(b => b.setAttribute("aria-pressed", b.dataset.diff === diffMode));
-
-  const kpis = [
-    ["Status", t.status.toUpperCase(), "ok"],
-    ["Total Cost", `$${t.total_usage.cost_usd.toFixed(4)}`, ""],
-    ["vs All-High Cost", `${(-t.cost_savings_pct) >= 0 ? "+" : ""}${(-t.cost_savings_pct).toFixed(1)}%`, (-t.cost_savings_pct) <= 0 ? "ok" : "bad"],
-    ["Wall Latency", `${(t.total_usage.latency_ms/1000).toFixed(1)}s`, ""],
-    ["Thought Tokens", t.total_usage.thought_tokens.toLocaleString(), ""],
-  ];
-  document.getElementById("kpiGrid").innerHTML = kpis.map(
-    ([k,v,c]) => `<div class="kpi"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`
-  ).join("");
-
-  const wf = [];
-  for (const s of t.steps) {
-    const effCls = s.escalated_from ? "esc" : (s.effort === "low" ? "low" : (s.effort === "medium" ? "med" : "high"));
-    const effTxt = s.escalated_from
-      ? `⚡ ${s.escalated_from.toUpperCase()} → ${s.effort.toUpperCase()}`
-      : `${s.effort.toUpperCase()}${s.context_isolated ? " · ISO" : (s.stage_id === "beat_sheet" ? " · DIVERGE" : "")}`;
-    const stCls = s.status === "rejected" ? "st-rej" : (s.status === "patched" ? "st-pat" : "st-ok");
-    const totalTok = s.usage.input_tokens + s.usage.output_tokens + s.usage.thought_tokens;
-    wf.push(
-      `<tr>` +
-      `<td><strong>${s.step_index}. ${esc(s.stage_id)}</strong><div style="font-size:11px;color:var(--muted)">${esc(s.role)} · ${esc(s.model)}</div></td>` +
-      `<td><span class="pill ${effCls}">${effTxt}</span></td>` +
-      `<td class="${stCls}">${esc(s.detail)}</td>` +
-      `<td class="num">${totalTok.toLocaleString()}<div style="font-size:11px;color:var(--muted)">${s.usage.thought_tokens.toLocaleString()} th</div></td>` +
-      `<td class="num">${(s.usage.latency_ms/1000).toFixed(1)}s</td>` +
-      `<td class="num">$${s.usage.cost_usd.toFixed(4)}</td>` +
-      `</tr>`
-    );
-    if (s.verdict && s.status === "rejected") {
-      for (const iss of s.verdict.issues) {
-        wf.push(
-          `<tr class="issue-row"><td colspan="6">└─ <code>${esc(iss.target)}</code> <strong>[${esc(iss.rule)}]</strong> ${esc(iss.reason)}</td></tr>`
-        );
-      }
-    }
-  }
-  document.getElementById("waterfallBody").innerHTML = wf.join("");
-  document.getElementById("invList").innerHTML = d.global_invariants.map(x => `<div>• ${esc(x)}</div>`).join("");
-
-  // Items diff
-  const itemCards = d.items.map(it => {
-    const tag = it.patched
-      ? `<span class="item-tag fix">CHANGED</span>`
-      : `<span class="item-tag keep">PRESERVED</span>`;
-    let body = "";
-    const keys = Object.keys(it.after);
-    for (const k of keys) {
-      const label = k === "text" ? "" : "<strong>" + esc(k) + ":</strong> ";
-      const bv = String(it.before[k]);
-      const av = String(it.after[k]);
-      if (diffMode === "before") {
-        body += `<div class="kv">${label}${esc(bv)}</div>`;
-      } else if (diffMode === "after" || !it.patched || bv === av) {
-        body += `<div class="kv">${label}${esc(av)}</div>`;
-      } else {
-        body += `<div class="kv del">${label}${esc(bv)}</div>`;
-        body += `<div class="kv add">${label}${esc(av)}</div>`;
-      }
-    }
-    return `<div class="item-card ${it.patched ? "patched" : ""}"><div class="item-hdr"><code>${esc(it.label)}</code>${tag}</div>${body}</div>`;
-  });
-  document.getElementById("itemsGrid").innerHTML = itemCards.join("");
-
-  // Benchmark bars
-  const rows = d.benchmark.rows;
-  const maxCost = Math.max(...rows.map(r => r.cost_usd), 0.0001);
-  const highRow = rows.find(r => r.strategy === "all-high");
-  document.getElementById("benchGrid").innerHTML = rows.map(r => {
-    const pct = Math.max(4, Math.round((r.cost_usd / maxCost) * 100));
-    const delta = (highRow && r.strategy !== "all-high")
-      ? `${(((r.cost_usd - highRow.cost_usd) / highRow.cost_usd) * 100).toFixed(0)}% vs all-high`
-      : "baseline";
-    const win = r.strategy === "thinkshift";
-    return `<div class="b-card ${win ? "win" : ""}">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-family:ui-monospace,Consolas,monospace;font-size:15px;">${r.strategy}</strong>
-        <span class="${r.status === "PASS" ? "st-ok" : "st-rej"}">${r.status} · ${r.eval_score.toFixed(1)}/10</span>
+  <section class="wrap section" id="examples">
+    <div class="eyebrow"><i></i><span data-zh="多领域示例">Example library</span></div>
+    <h2 data-zh="对照修改前后。">Compare the edits.</h2>
+    <p class="sub" data-zh="选择预设案例，查看有问题的条目。复制规则和原稿到你的 Agent，即可亲自试用。以下为模拟示例。">Pick a scripted example. Inspect the changes or copy the brief and draft into your own agent.</p>
+    <div class="tabs">
+      <button class="active" data-preset="release-notes" data-zh="发布公告">Release notes</button>
+      <button data-preset="api-spec" data-zh="API 设计">API design</button>
+      <button data-preset="storyboard" data-zh="视频分镜">Storyboard</button>
+    </div>
+    <div class="paper">
+      <div class="heading"><strong id="changeCount" aria-live="polite"></strong><button class="btn small" id="copyPrompt" data-zh="复制提示词和原稿">Copy prompt + draft</button></div>
+      <p id="brief"></p>
+      <div class="diff-toggle">
+        <button class="active" data-diff="split" data-zh="对照">Compare</button>
+        <button data-diff="before" data-zh="原稿">Draft</button>
+        <button data-diff="after" data-zh="修订稿">Revised</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;">Cost: <strong>$${r.cost_usd.toFixed(4)}</strong> (${delta}) · ${(r.latency_ms/1000).toFixed(1)}s</div>
-      <div class="bar-track"><div class="bar-fill ${win ? "ok" : ""}" style="width:${pct}%"></div></div>
-      <div style="font-size:11.5px;color:var(--muted);">Blockers: ${r.blockers_remaining} · Reworks: ${r.rework_rounds} · Thought tok: ${r.thought_tokens.toLocaleString()}</div>
-    </div>`;
-  }).join("");
-}
-
-document.querySelectorAll("[data-preset]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    activePreset = btn.dataset.preset;
-    render();
-  });
-});
-document.querySelectorAll("[data-diff]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("[data-diff]").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    diffMode = btn.dataset.diff;
-    render();
-  });
-});
-document.querySelectorAll("[data-snippet]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("[data-snippet]").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("snippetBox").textContent = SNIPPETS[btn.dataset.snippet];
-  });
-});
-document.getElementById("themeBtn").addEventListener("click", () => {
-  const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-});
-const host = document.getElementById("host");
-const quickCmd = document.getElementById("quickCmd");
-const autoRoute = document.getElementById("autoRoute");
-function updateCommand() {
-  document.getElementById("autoOption").hidden = host.value !== "codex";
-  const flags = host.value === "antigravity" ? " --skill-only" : host.value === "codex" && autoRoute.checked ? " --auto" : "";
-  quickCmd.textContent = "uvx --from git+https://github.com/zh683/thinkshift thinkshift setup " + host.value + " --install" + flags;
-}
-host.addEventListener("change", updateCommand);
-autoRoute.addEventListener("change", updateCommand);
-updateCommand();
-
-function copyButton(id, getText) {
-  const button = document.getElementById(id);
-  const original = button.textContent;
-  button.addEventListener("click", async () => {
-    const text = getText();
-    try {
-      await navigator.clipboard.writeText(text);
-      button.textContent = "Copied!";
-      setTimeout(() => { button.textContent = original; }, 1400);
-    } catch {
-      window.prompt("Copy this text", text);
-    }
-  });
-}
-copyButton("copyCmd", () => quickCmd.textContent);
-copyButton("copyPrompt", () => {
-  const d = DATA[activePreset];
-  return [
-    "Use ThinkShift with native subagents at suitable reasoning efforts to check this draft. Report actual calls or explain any limitations. Fix only items that violate the rules and keep the rest verbatim.",
-    "Rules", ...d.global_invariants, "Draft",
-    JSON.stringify({[d.item_field]: d.items.map(it => it.before)}, null, 2)
-  ].join("\n");
-});
-
-document.getElementById("snippetBox").textContent = SNIPPETS.yaml;
-render();
-</script>
+      <div id="itemsGrid"></div>
+      <details>
+        <summary data-zh="查看模拟的 Python 流程与跑分">Inspect the simulated Python trace and benchmark</summary>
+        <p data-zh="脚本模拟的成本、耗时与评分仅用于验证流程，不能说明真实模型的质量或节省程度。">These scripted MockProvider values test the harness. Costs, timings and scores do not measure model quality or real savings.</p>
+        <p id="presetSub"></p><div id="kpiGrid"></div>
+        <div class="scroll"><table><thead><tr><th>Step</th><th>Effort</th><th>Status</th><th>Tokens</th><th>Time</th><th>Cost</th></tr></thead><tbody id="waterfallBody"></tbody></table></div>
+        <div id="invList"></div><div id="benchGrid"></div>
+      </details>
+    </div>
+  </section>
+  <section class="band" id="install">
+    <div class="wrap section">
+      <div class="eyebrow"><i></i><span data-zh="快速开始">Quick start</span></div>
+      <h2 data-zh="把 ThinkShift 装进现有 Agent。">Bring ThinkShift to your agent.</h2>
+      <p class="sub"><span data-zh="选择宿主，用 ">Choose a host, run the command with </span><a href="https://docs.astral.sh/uv/">uv</a><span data-zh=" 运行命令，安装后新开对话。">, then start a new chat.</span></p>
+      <div class="setup">
+        <select id="host" aria-label="Host agent">
+          <option value="codex">Codex</option><option value="claude">Claude Code</option>
+          <option value="cursor">Cursor</option><option value="antigravity">Antigravity</option>
+        </select>
+        <label id="autoOption"><input type="checkbox" id="autoRoute"> <span data-zh="启用自动调度，更新用户级 Codex 指令">Enable automatic routing in user-wide Codex instructions</span></label>
+      </div>
+      <div class="cmdbar"><code id="quickCmd"></code><button class="btn small" id="copyCmd" data-zh="复制命令">Copy command</button></div>
+      <p class="sub" id="installHint"></p>
+      <div class="links">
+        <a href="https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip" data-zh="下载 Skill 压缩包 ↓">Download skill ZIP ↓</a>
+        <a href="https://github.com/zh683/thinkshift/blob/main/integrations/codex/README.md" data-zh="安装与关闭自动调度 ↗">Setup and removal ↗</a>
+        <a href="https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md" data-zh="阅读 Skill ↗">Read the skill ↗</a>
+      </div>
+      <details>
+        <summary data-zh="更多用法 · Python、CLI 和 MCP">More ways to use ThinkShift · Python, CLI and MCP</summary>
+        <div class="tabs"><button class="active" aria-pressed="true" data-snippet="yaml">YAML CLI</button><button aria-pressed="false" data-snippet="agents">Agent backends</button><button aria-pressed="false" data-snippet="mcp">MCP</button><button aria-pressed="false" data-snippet="local">DeepSeek / Ollama</button></div>
+        <pre id="snippetBox"></pre>
+      </details>
+    </div>
+  </section>
+  <section class="wrap section" id="contribute">
+    <div class="eyebrow"><i></i><span data-zh="一起改进 ThinkShift">Contribute</span></div>
+    <h2 data-zh="你的任务会在哪一步出错？">Where does your agent slip up?</h2>
+    <p class="sub" data-zh="欢迎用中文或英文提交一个可复现的小案例。提供一条脱敏后的需求、一条应遵守的规则和实际结果就够了。">Share a short prompt, one rule your agent should follow and what actually happened. Remove private details first. English and Chinese are welcome.</p>
+    <div class="actions">
+      <a class="btn solid" href="https://github.com/zh683/thinkshift/issues/new?template=share_example.yml" data-zh="提交一个案例 ↗">Share an example ↗</a>
+      <a class="btn" href="https://github.com/zh683/thinkshift/blob/main/CONTRIBUTING.md" data-zh="贡献指南">Contribution guide</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>ThinkShift · <a href="https://github.com/zh683">Zeno</a> · MIT</span><div class="links">
+  <a href="https://github.com/zh683/thinkshift/blob/main/README.zh-CN.md">中文文档</a>
+  <a href="https://github.com/zh683/thinkshift/blob/main/docs/research.md" data-zh="研究依据">Research</a>
+  <a href="https://github.com/zh683/thinkshift/releases" data-zh="版本记录">Releases</a>
+</div></footer>
 </body>
 </html>

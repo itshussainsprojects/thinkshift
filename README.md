@@ -1,57 +1,49 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
-    <img alt="ThinkShift · Review drafts and fix only failing items in your agent" src="./assets/banner-dark.svg" width="100%" />
-  </picture>
+  <a href="https://zh683.github.io/thinkshift/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg" />
+      <img alt="ThinkShift · Automatic routing and independent review" src="./assets/banner-dark.svg" width="100%" />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg" />
-  </a>
-  <a href="https://github.com/zh683/thinkshift/releases/latest">
-    <img alt="Latest Release" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;color=18181b&amp;labelColor=27272a" />
-  </a>
-  <a href="https://zh683.github.io/thinkshift">
-    <img alt="Live Demo" src="https://img.shields.io/badge/Interactive_Demo-Live-18181b?style=flat-square" />
-  </a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-18181b?style=flat-square&amp;logo=python&amp;logoColor=fafafa" />
-  <img alt="Pydantic v2" src="https://img.shields.io/badge/Pydantic-v2-18181b?style=flat-square&amp;logo=pydantic&amp;logoColor=fafafa" />
-  <img alt="mypy strict" src="https://img.shields.io/badge/mypy-strict-18181b?style=flat-square" />
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-fafafa?style=flat-square&amp;labelColor=18181b" />
-  <a href="https://www.tensorblock.co/mcp/servers/github-zh683-thinkshift-6be200a2"><img src="https://mcp-index.tensorblock.co/v1/servers/github-zh683-thinkshift-6be200a2/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
+  <a href="https://zh683.github.io/thinkshift/#replay"><strong>Interactive replay</strong></a> ·
+  <a href="https://zh683.github.io/thinkshift/#examples">Examples</a> ·
+  <a href="https://zh683.github.io/thinkshift/#install">Install</a> ·
+  <a href="./CONTRIBUTING.md">Contribute</a> ·
+  <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
-<p align="center"><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
+# Let your agent split the work and fix only what failed
 
-## Check a draft in your agent. Fix only what breaks the rules.
+**ThinkShift** is an [Agent Skill](./.agents/skills/thinkshift/SKILL.md) for code, research, writing and planning. It runs in your current chat with **no separate model API key**. With automatic routing enabled in Codex, simple edits stay local. For complex tasks, Codex can split the work among native subagents, choose reasoning effort by role and ask a fresh reviewer to check the result.
 
-**ThinkShift** gives your agent a repeatable way to draft, check each item against your requirements, and preserve the parts you already approved. The [Agent Skill](./.agents/skills/thinkshift/SKILL.md) runs in your current chat with **no separate model API key, Python runtime or MCP server**.
+[![Four waves in Codex. Two agents draft A and C, a reviewer flags B, one agent fixes B, and a new reviewer approves all three.](./assets/replay.gif)](https://zh683.github.io/thinkshift/#replay)
 
-### Describe the task and let Codex decide when to delegate
+**Five calls, one line changed.** In this [recorded Codex run](./examples/native-review/), a fictional app’s release notes promised offline access to everyone. The reviewer flagged line B, and one agent corrected it to “Only Pro users get offline access.” The search headline and export instructions stayed unchanged.
 
-Enable once with [uv](https://docs.astral.sh/uv/), then start a new chat. You can skip the `$thinkshift` prefix.
+[Step through the run](https://zh683.github.io/thinkshift/#replay) · [Inspect the five results](./examples/native-review/record.json) · [Compare three scripted examples](https://zh683.github.io/thinkshift/#examples)
+
+## Enable automatic routing in Codex · v0.5.0
+
+Run this once with [uv](https://docs.astral.sh/uv/). It installs the skill and adds removable instructions to your **user-wide** `$CODEX_HOME/AGENTS.md` (usually `~/.codex/AGENTS.md`).
 
 ```sh
 uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
 ```
 
-> Write a headline, a front desk checklist and boundary tests for community room bookings. Members get two hours per day. Offline requests are only expressions of interest. Check all three for consistency and correct the old promise of guaranteed offline bookings.
+Start a **new chat** and describe the work in your own words. Try this without a `$thinkshift` prefix.
 
-Simple edits stay local. For independent deliverables or interacting constraints, the coordinator assigns native workers, merges their results and requests a fresh review. Each role gets an effort the current model supports, including `xhigh`, `max` and `ultra` when available. Unknown capabilities use host defaults. Normal host usage applies. [See a live test without a skill mention](./examples/auto-routing/) · [Follow a five-agent repair](./examples/native-review/)
+> Write a headline, a front desk checklist and boundary tests for room bookings. Only members can book, for up to two hours a day. Offline requests record interest only. Correct the old promise that offline bookings are guaranteed. Keep “Bring your membership card.” exactly as written.
 
-`--auto` adds removable instructions to your user-wide Codex configuration for new chats. Replace `--install --auto` with `--auto-status` to inspect or `--no-auto` to remove the instructions and keep the skill. ZIP and skill-only installs rely on host matching. [Scope and limits](./integrations/codex/README.md#automatic-routing-in-codex)
+[See what Codex did with a similar request](./examples/auto-routing/). That test ran with the user instructions alone because the host blocked access to the skill file.
 
-**Example of a targeted edit**
+The skill uses your agent’s existing permissions and quota. It needs **no separate model key, Python runtime or MCP server** in chat. Replace `--install --auto` with `--auto-status` to inspect the configuration or `--no-auto` to remove the routing instructions and keep the skill. [Scope, overrides and limits](./integrations/codex/README.md#automatic-routing-in-codex)
 
-| Draft | Reviewed copy |
-| --- | --- |
-| Search is faster for everyone. | Unchanged |
-| Offline access is available to everyone. | **Offline access is available only on Pro.** |
-| CSV export is unchanged. | Unchanged |
-
-[Explore the interactive examples](https://zh683.github.io/thinkshift) · [Read the skill](./.agents/skills/thinkshift/SKILL.md) · [Python and MCP](#how-it-works)
+<details>
+<summary><strong>Other ways to start</strong> · ZIP, a single chat, Claude Code, Cursor or Antigravity</summary>
 
 ### Use it with the agent you already have
 
@@ -72,14 +64,38 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity 
 
 Start a new chat. Ask naturally or invoke `$thinkshift` in Codex or `/thinkshift` in Claude Code. Automatic selection depends on the host. Run the same setup command to upgrade an unmodified v0.3.0 or v0.4.0 installation. Back up custom edits first. [Install paths and troubleshooting](./integrations/codex/README.md)
 
-### What can you check?
+</details>
+
+## What can you check?
 
 | Work | Ask your agent |
 | --- | --- |
+| Code review | “Check that deleting a record requires confirmation in both the UI and the API. Report findings only.” |
 | Migration plan | “Find steps without rollback instructions. Keep approved owners and dates.” |
 | Research report | “Check each claim against the supplied evidence. Flag unsupported claims without inventing citations.” |
 | Product spec | “Each requirement needs a testable acceptance criterion. Fix only vague ones.” |
 | Storyboard | “Keep the brass lantern in every shot. Preserve the approved dialogue.” |
+
+[Share an example](https://github.com/zh683/thinkshift/issues/new?template=share_example.yml) with a prompt, one rule and the result you saw. Replace private details first.
+
+## How It Works
+
+1. **Choose the split.** Independent deliverables can run together. When several rules interact, the coordinator can request a separate check even for one deliverable. Ask for solo work to opt out, or for review only to receive findings without edits.
+2. **Match effort to the job.** A short headline might get `low`, drafting `medium` and review `high`. The skill checks the current model’s supported settings, including `xhigh`, `max` and `ultra` where available. If it cannot verify them, it uses host defaults. Actual usage depends on the host.
+3. **Review the whole result.** A new reviewer sees the brief, sources, rules and merged work. The coordinator checks the diff, keeps accepted items verbatim and asks another fresh reviewer to check the result after each repair.
+
+By default, the skill allows **two concurrent workers, eight calls total and two repair rounds**. Stricter host and user limits take priority. Without delegation, expect a labeled self-check. Reviews that share context are disclosed. A required independent review stays unresolved if the host cannot provide it.
+
+<a id="research-foundations-why-not-just-run-high-effort-everywhere"></a>
+
+[Read the routing rules](./.agents/skills/thinkshift/SKILL.md) · [Replay the record offline with Python 3.11+](./examples/native-review/#reproduce-or-inspect) · [Research behind the design](./docs/research.md)
+
+## Optional Python and MCP tools
+
+Use the Python 3.11+ runtime for repeatable YAML pipelines, explicit provider settings, usage tracking or trace exports. The native skill works independently of these tools.
+
+<details>
+<summary>Try the CLI demos and install model providers</summary>
 
 ### See the Python workflow
 
@@ -91,11 +107,8 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --as
 uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
 ```
 
-<details>
-<summary>Storyboard terminal recording and optional model providers</summary>
-
 <p align="center">
-  <img alt="ThinkShift animated CLI demo showing tiered effort waterfall, isolated lead reviewer blockers, parallel MED->HIGH escalation, and surgical shot patch diff" src="./assets/demo-terminal.gif" width="820" />
+  <img alt="Scripted storyboard demo showing the review and revised shots" src="./assets/demo-terminal.gif" width="820" />
 </p>
 
 Run with live cloud or local models:
@@ -122,51 +135,25 @@ pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git
 
 </details>
 
-## Research Foundations: Why Not Just Run High Effort Everywhere?
+<details>
+<summary>Configure YAML pipelines, retries and progress callbacks</summary>
 
-ThinkShift's architecture is grounded in recent empirical and theoretical findings on reasoning models, creativity, and self-correction (full breakdown in [`docs/research.md`](./docs/research.md)):
-
-| Finding | Paper (title/authors/link checked; findings as reported by the authors) | Takeaway for ThinkShift |
-| --- | --- | --- |
-| **Correctness-driven reasoning causes diversity collapse** | Luyten & van der Schaar (Cambridge, 2026), [*The Reasoning-Creativity Trade-off*](https://arxiv.org/abs/2601.00747) (`arXiv:2601.00747`) | Proves the *Diversity Decay Theorem*: RL/reasoning loops slash semantic entropy into a **"reasoning monoculture"**. Keep ideation stages at `LOW` effort (`mode: divergent`). |
-| **Reasoning narrows multi-path exploration (`Pass@k`)** | Dang, Baek, Kolter & Raghunathan (CMU, ICLR 2025 SSI-FM workshop), [*Assessing Diversity Collapse in Reasoning*](https://openreview.net/forum?id=AMiKsHLjQh) (OpenReview) · [*When Reasoning Narrows the Move*](https://arxiv.org/abs/2607.19523) | High-reasoning post-training boosts narrow single-path convergence while collapsing alternative creative trajectories. |
-| **Decoupling divergence from convergence boosts diversity ~1.6× (educational task generation)** | Nguyen, Tschiatschek & Singla (MPI-SWS / Univ. of Vienna, 2025), [*Enhancing Diversity of LLM-Generated Educational Tasks*](https://arxiv.org/abs/2512.23601) (`arXiv:2512.23601`; method: CreativeDC) | In Python programming educational-task generation, splitting divergent exploration from convergent constraint satisfaction yields **~1.6× more distinct high-utility tasks** than baselines. Evidence is from that domain; not a general claim about all creative output. |
-| **Overthinking hurts agentic tasks** | Cuadron, Li, Gonzalez et al. (UC Berkeley / ETH / CMU, 2025), [*The Danger of Overthinking*](https://arxiv.org/abs/2502.08235) · Chen et al. (ICML 2025), [*Do NOT Think That Much for 2+3=?*](https://arxiv.org/abs/2412.21187) | Curbing unnecessary reasoning in agentic workflows improved task performance by **~30%** while cutting compute by **43%**. |
-| **Same-thread self-correction fails without external verification** | Huang et al. (DeepMind, ICLR 2024), [*LLMs Cannot Self-Correct Reasoning Yet*](https://arxiv.org/abs/2310.01798) · Kamoi et al. (TACL 2024), [*Critical Survey*](https://arxiv.org/abs/2406.01297) | Justifies ThinkShift's **zero-leak context-isolated Lead Reviewer** backed by explicit `ChecklistRule` and `global_invariants`. |
-
----
-
-## How It Works
-
-Explore options quickly, spend more effort checking constraints, then repair only the failing items. The native skill guides this process in chat. The optional Python runtime adds explicit effort tiers, usage tracking and trace exports.
-
-```mermaid
-flowchart LR
-    A["Explore · LOW"] --> B["Draft items · MEDIUM"]
-    B --> C["Check rules · HIGH"]
-    C -->|Pass| D["Deliver"]
-    C -->|"Flag item 2"| E["Repair item 2 only"]
-    E --> C
-```
-
-1. **Unified Thinking Effort Across Providers** — Declare `none | low | medium | high | max` once across Gemini, OpenAI, Anthropic, DeepSeek, Ollama, and OpenRouter.
-2. **Zero-Leak Lead Reviewer Gate + Global Invariants** — `ProviderRequest` structurally carries **no conversation history** between author and reviewer. Optional `global_invariants` propagate into every stage, review, and local patch so fixing item `k` never breaks global rules.
-3. **Async DAG Waves + Parallel Surgical Item Rework** — `await pipeline.arun(..., parallel_patches=True)` runs independent DAG branches concurrently and fans out rejected `item_field` items in parallel at the next escalated tier (`escalate_to: [high, max]`), preserving untouched items verbatim.
-4. **Zero-Python Standalone YAML, Hardened MCP Server & Zero-Key Antigravity Plugin** — Run inline YAML schemas (`thinkshift run --example storyboard`), attach ThinkShift as a hardened stdio MCP review gate (`thinkshift mcp`), or open the repo directly in Antigravity with zero API keys via native subagents.
-5. **Production Resilience & Concurrency Layer (`thinkshift.resilience`)** — Built-in `RetryPolicy` with structured-output validation-feedback retries, cumulative billable usage accounting, exponential backoff, async timeouts, `Pipeline(max_concurrency=...)`, and adjacent patch grouping within `context_window`.
-
----
+- Set `none | low | medium | high | max` per stage and pass `global_invariants` to drafting, review and repair. Isolated review requests omit author chat history.
+- Use `await pipeline.arun(..., parallel_patches=True)` to run independent branches and patch rejected `item_field` entries in parallel. `escalate_to` defines higher tiers for retries and `context_window` provides neighboring items.
+- Configure `RetryPolicy` for validation feedback, exponential backoff and async timeouts. Use `Pipeline(max_concurrency=...)` to limit concurrent calls.
 
 Interactive `thinkshift demo` and `thinkshift run` commands show a live status
 with the active wave, effort tier, and review/rework round. Redirected output
 and `--json-out` runs omit the live indicator. Python callers can also pass
-`on_event=callback` to `Pipeline.run` or `Pipeline.arun`; each immutable
+`on_event=callback` to `Pipeline.run` or `Pipeline.arun`. Each immutable
 `PipelineEvent` contains stage IDs and effort tiers, wave and round numbers,
 not task prompts or artifacts. The callback runs synchronously before the
 corresponding provider calls, including downstream stages re-run after rework.
 An exception raised by the callback aborts the run.
 
-## Zero-Python Standalone YAML (`thinkshift run`)
+<a id="zero-python-standalone-yaml-thinkshift-run"></a>
+
+## Standalone YAML (`thinkshift run`)
 
 No Pydantic boilerplate needed — declare `global_invariants` and inline `output_schema` directly in YAML ([`examples/short_film_storyboard/standalone.yaml`](./examples/short_film_storyboard/standalone.yaml)):
 
@@ -224,7 +211,10 @@ thinkshift run --example storyboard --task "Harbor blackout rescue" --async
 thinkshift run path/to/your-pipeline.yaml --task "Harbor blackout rescue" --async
 ```
 
----
+</details>
+
+<details>
+<summary>Integrate Codex CLI, Antigravity and the MCP server</summary>
 
 ## Native Agent Integrations (Codex CLI & Google Antigravity)
 
@@ -255,12 +245,12 @@ The [portable skill](./.agents/skills/thinkshift/) and the [Antigravity plugin](
 
 ## MCP Review-Gate Server (Claude Code / Cursor / Codex / Antigravity)
 
-ThinkShift ships with a zero-dependency stdio MCP server (`thinkshift mcp`) exposing three tools:
-- `isolated_lead_review` — black-box lead-model review with zero author chat history
+ThinkShift ships with a stdio MCP server (`thinkshift mcp`) exposing three tools:
+- `isolated_lead_review` — black-box lead-model review with no author chat history
 - `run_yaml_pipeline` — execute a standalone YAML pipeline end-to-end from inline YAML text
 - `list_effort_tiers` — inspect cross-provider effort mappings
 
-The MCP server defaults to a real provider (`--provider gemini`) so the review gate never silently approves with scripted mock verdicts; `--provider mock` is for local demos only and its verdicts are flagged `"mock": true` with a warning. `run_yaml_pipeline` accepts inline YAML only — local file paths are rejected unless the server operator sets `THINKSHIFT_MCP_YAML_ROOT` to an allowlist directory containing the pipeline file.
+The MCP server defaults to a real provider (`--provider gemini`). The `--provider mock` option is for local demos only and its verdicts are flagged `"mock": true` with a warning. `run_yaml_pipeline` accepts inline YAML only — local file paths are rejected unless the server operator sets `THINKSHIFT_MCP_YAML_ROOT` to an allowlist directory containing the pipeline file.
 
 Add to your MCP config (e.g. Claude Code / Cursor):
 
@@ -282,7 +272,12 @@ Add to your MCP config (e.g. Claude Code / Cursor):
 }
 ```
 
----
+</details>
+
+<details>
+<summary>Compare provider settings and effort tiers</summary>
+
+This table describes the Python runtime’s presets. Native subagents use the options offered by the current host and model.
 
 ## Cross-Provider Effort Mapping
 
@@ -298,14 +293,17 @@ Notes: `gemini-4-carbon` supports only `low`/`medium`/`high`, so MAX clamps `xhi
 
 All providers accept either a single model override (`--model ...`) or a per-effort routing map (`model_by_effort={...}`).
 
----
+</details>
+
+<details>
+<summary>CLI reference and simulated benchmark</summary>
 
 ## CLI Reference & Sample Benchmark
 
 ```bash
 thinkshift list                                                       # Show demos & cross-provider effort mappings
-thinkshift demo release-notes --async                                 # Instant zero-key waterfall + surgical patch diff
-thinkshift run --example release-notes --task "..." --async         # Run the built-in YAML example (no clone needed)
+thinkshift demo release-notes --async                                 # Show scripted review and edits
+thinkshift run --example release-notes --task "..." --async           # Run the built-in YAML example (no clone needed)
 thinkshift run pipeline.yaml --task "..." --async --html-out out.html # Run your own standalone YAML & export HTML report
 thinkshift bench storyboard --md-out bench.md                         # Compare all-low vs all-high vs thinkshift
 thinkshift mcp --provider gemini                                      # Start stdio MCP review-gate server
@@ -314,7 +312,7 @@ thinkshift setup codex                                                # Print co
 
 ### Sample Benchmark Output (`thinkshift bench storyboard`)
 
-> ⚠️ **Mock self-check, not a real-model result.** The table below is generated by the built-in deterministic zero-key `MockProvider` purely to verify the harness and telemetry pipeline end to end. The scores, latencies, and costs (including the `-40%` figure) come from scripted mock behavior — they do **not** measure real model quality or real savings, and should not be quoted as benchmark results. Pass `--provider gemini|openai|anthropic|deepseek|ollama` to benchmark live models, or [propose a real-world benchmark workload](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml). A published multi-model real-world benchmark pack is on the roadmap.
+> ⚠️ **Simulated results for testing the benchmark harness.** The table below is generated by the built-in deterministic zero-key `MockProvider` purely to verify the harness and telemetry pipeline end to end. The scores, latencies, and costs (including the `-40%` figure) come from scripted mock behavior — they do **not** measure real model quality or real savings, and should not be quoted as benchmark results. Pass `--provider gemini|openai|anthropic|deepseek|ollama` to benchmark live models, or [propose a real-world benchmark workload](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml). A published multi-model real-world benchmark pack is on the roadmap.
 
 | Strategy | QA Gate | Score | Blockers | Reworks | Tokens (Thought) | Latency | Cost | vs All-High |
 | --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -322,9 +320,11 @@ thinkshift setup codex                                                # Print co
 | all-high | PASS | 9.0/10 | 0 | 0 | 27,540 (13,800) | 29.4s | $0.2095 | baseline |
 | **thinkshift** | PASS | **9.4/10** | **0** | **1** | **27,053 (8,997)** | **24.2s** | **$0.1254** | **-40%** |
 
----
+</details>
 
 ## Development
+
+Read the [contribution guide](./CONTRIBUTING.md) or [propose a benchmark task](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml).
 
 ```bash
 uv sync --extra dev
@@ -333,11 +333,14 @@ uv run mypy src
 uv run pytest
 ```
 
+<details>
+<summary>Roadmap and release history</summary>
+
 ## Roadmap
 
 - [x] Async parallel DAG waves & concurrent surgical item patching (`v0.2.0`)
 - [x] Global invariant anchors across stages, review, and local rework (`v0.2.0`)
-- [x] Zero-Python inline YAML schemas (`thinkshift run`) & local Ollama / DeepSeek presets (`v0.2.0`)
+- [x] Inline YAML schemas (`thinkshift run`) & local Ollama / DeepSeek presets (`v0.2.0`)
 - [x] Stdio MCP server exposing isolated lead-reviewer gates (`v0.2.0`)
 - [x] Native Codex CLI & Google Antigravity adapters + `thinkshift setup` (`v0.2.1`)
 - [x] Stage cognitive modes (`divergent | balanced | convergent`), 9-paper research foundations & bilingual EN/ZH docs (`v0.2.2`)
@@ -347,6 +350,8 @@ uv run pytest
 - [x] Opt-in automatic routing in Codex and per-model effort limits (`v0.5.0`)
 - [ ] Published multi-model real-world benchmark pack (Gemini / OpenAI / Anthropic / DeepSeek / Ollama)
 - [ ] Trace replay & regression diffing across prompt/model revisions
+
+</details>
 
 ## License
 
