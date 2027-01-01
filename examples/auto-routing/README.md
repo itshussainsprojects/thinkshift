@@ -30,6 +30,14 @@ The final answer kept “请携带会员卡。” and corrected the offline prom
 bookings. A reviewer reported no blockers. These are proposed tests for a
 fictional product.
 
+## Provenance
+
+- Host: Codex; host events reported model `gpt-6.3-astra`.
+- Run date: **not recorded** (v0.5.0 acceptance run).
+- Raw record: the event table above; no host transcript is kept.
+- See the [evidence index](../../docs/evidence.md) for what this record
+  can and cannot support.
+
 ## Limits of the evidence
 
 This v0.5.0 acceptance run used separate ephemeral, read-only sessions in the

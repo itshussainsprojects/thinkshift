@@ -120,7 +120,7 @@ By default, the skill allows **two concurrent workers, eight calls total and two
 
 ## Evidence and current status
 
-The [recorded Codex run](./examples/native-review/) and the [auto-routing test](./examples/auto-routing/) are real run records; in the auto-routing test the host blocked access to the skill file, so it ran on the user instructions alone. They demonstrate the mechanism, not a measured saving: there is no controlled comparison yet showing ThinkShift beats running everything at low or high effort on cost or quality. The bundled benchmark is a scripted mock self-check of the harness and should not be quoted as a result (see the simulated benchmark below).
+The [recorded Codex run](./examples/native-review/) and the [auto-routing test](./examples/auto-routing/) are real run records; in the auto-routing test the host blocked access to the skill file, so it ran on the user instructions alone. They demonstrate the mechanism, not a measured saving: there is no controlled comparison yet showing ThinkShift beats running everything at low or high effort on cost or quality. The bundled benchmark is a scripted mock self-check of the harness and should not be quoted as a result (see the simulated benchmark below). The [evidence index](./docs/evidence.md) separates real run records, scripted examples, and the mock benchmark, and states what each layer can and cannot prove.
 
 ## Optional Python and MCP tools
 
