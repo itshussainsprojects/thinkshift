@@ -51,7 +51,8 @@
         <a class="btn solid" href="#install"><span data-zh="安装 ThinkShift">Install ThinkShift</span><svg><use href="#arrow"/></svg></a>
         <a class="btn" id="watch" href="#replay"><svg class="mini"><use href="#play"/></svg><span data-zh="观看协同回放">Watch replay</span></a>
       </div>
-      <div class="fine" data-zh="沿用现有 Agent，无需额外的模型 API Key。">Runs in your agent. No extra model API key.</div>
+      <div class="fine" data-zh="运行在 Codex、Claude Code、Cursor 或 Antigravity 中，需要宿主允许原生子代理。无需额外的模型 API Key，但会消耗现有套餐额度（默认每个任务最多 8 次子调用）。">Runs in Codex, Claude Code, Cursor or Antigravity, and needs the host to allow native subagents. No extra model API key — but it uses your existing plan quota (by default at most eight child calls per task).</div>
+      <div class="cmdbar"><code>uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto</code></div>
     </div>
     <div class="figure" aria-hidden="true"><img src="stack.svg" width="640" height="490" alt=""></div>
   </section>

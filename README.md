@@ -18,6 +18,12 @@
 
 # Let your agent split the work and fix only what failed
 
+[![CI](https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg)](https://github.com/zh683/thinkshift/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/zh683/thinkshift)](https://github.com/zh683/thinkshift/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/zh683/thinkshift)](./LICENSE)
+
+> **Before you install:** ThinkShift runs inside a host agent — Codex, Claude Code, Cursor or Antigravity — and needs that host to allow native subagents. It uses your existing plan quota (by default at most eight child calls per task); "no extra API key" does not mean free. Simple tasks stay local and do not spawn subagents.
+
 **ThinkShift** is an [Agent Skill](./.agents/skills/thinkshift/SKILL.md) for code, research, writing and planning. It runs in your current chat with **no separate model API key**. With automatic routing enabled in Codex, simple edits stay local. For complex tasks, Codex can split the work among native subagents, choose reasoning effort by role and ask a fresh reviewer to check the result.
 
 [![Four waves in Codex. Two agents draft A and C, a reviewer flags B, one agent fixes B, and a new reviewer approves all three.](./assets/replay.gif)](https://zh683.github.io/thinkshift/#replay)
