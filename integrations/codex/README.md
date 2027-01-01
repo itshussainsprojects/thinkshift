@@ -1,5 +1,30 @@
 # Using ThinkShift inside an agent
 
+## Automatic routing in Codex
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --auto-status
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --no-auto
+```
+
+The first command installs the skill and adds a marked block to the user-wide
+`$CODEX_HOME/AGENTS.md` (normally `~/.codex/AGENTS.md`). A nonempty
+`AGENTS.override.md` there takes precedence. Start a new chat after changes.
+With the matching skill already installed at the default path, use `--auto`
+alone. Status checks the local configuration. Disable before removing the skill.
+Disabling keeps the skill available for normal matching. Edited blocks require
+manual inspection. Other hosts and custom directories support skill-only setup.
+
+This is an instruction to the coordinator. Project policies, user opt-outs,
+context limits, tool availability and model decisions can affect each run.
+If reading the skill is blocked, the installed block contains a shorter policy.
+Native delegation requires host permission. Without it, expect a labeled
+self-check. No external model API, nested CLI or background service is needed.
+The skill requests effort from live capabilities, with up to two simultaneous
+children and eight calls by default. `persistent` requires explicit authorization.
+See the [acceptance prompts and observed results](../../examples/auto-routing/).
+
 ## Native skill
 
 Open this checkout in Codex for repository-scoped discovery. In another project,
@@ -16,7 +41,7 @@ from a checkout with `uv run` before `thinkshift` or use an installed CLI.
 
 For a single project, run `thinkshift setup codex --install --target-dir .agents/skills/thinkshift`
 from its root. The destination is the exact skill directory. The Codex, Claude and
-Cursor installers upgrade stock v0.3.0 files and preserve custom edits. Back up changes before
+Cursor installers upgrade stock v0.3.0 and v0.4.0 files and preserve custom edits. Back up changes before
 replacing a previous version. To uninstall, remove just the installed ThinkShift
 folder. Avoid installing both project and user copies if the host lists duplicates.
 

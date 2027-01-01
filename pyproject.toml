@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "thinkshift"
-version = "0.4.0"
+version = "0.5.0"
 description = "Review plans, documents and specs in your agent. Check constraints and fix only failing items with an Agent Skill or a Python pipeline."
 readme = "README.md"
 license = { text = "MIT" }

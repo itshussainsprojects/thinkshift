@@ -159,7 +159,7 @@
     <div class="topbar">
       <div class="brand">
         <h1>ThinkShift</h1>
-        <span class="badge-v">v0.4.0</span>
+        <span class="badge-v">v0.5.0</span>
       </div>
       <div class="actions">
         <button class="btn" id="themeBtn" type="button">Light / Dark</button>
@@ -170,7 +170,7 @@
       </div>
     </div>
     <h2 class="headline">Check every item. <span>Fix only what fails.</span></h2>
-    <p class="tagline">Your agent can split work across native subagents, request different reasoning efforts and send only failed items back for repair.</p>
+    <p class="tagline">Ask in plain language. Your agent can handle simple edits directly, split complex tasks across native subagents and choose reasoning effort for each role.</p>
     <div class="setup">
       <label for="host">Install the skill with uv</label>
       <select class="btn" id="host">
@@ -179,6 +179,7 @@
       </select>
       <a href="https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md">Read the skill ↗</a>
     </div>
+    <label id="autoOption" class="notice"><input type="checkbox" id="autoRoute"> Enable automatic routing in Codex user instructions (AGENTS.md)</label>
     <div class="cmdbar">
       <code id="quickCmd"></code>
       <button class="btn primary" id="copyCmd" type="button">Copy command</button>
@@ -442,11 +443,14 @@ document.getElementById("themeBtn").addEventListener("click", () => {
 });
 const host = document.getElementById("host");
 const quickCmd = document.getElementById("quickCmd");
+const autoRoute = document.getElementById("autoRoute");
 function updateCommand() {
-  const flags = host.value === "antigravity" ? " --skill-only" : "";
+  document.getElementById("autoOption").hidden = host.value !== "codex";
+  const flags = host.value === "antigravity" ? " --skill-only" : host.value === "codex" && autoRoute.checked ? " --auto" : "";
   quickCmd.textContent = "uvx --from git+https://github.com/zh683/thinkshift thinkshift setup " + host.value + " --install" + flags;
 }
 host.addEventListener("change", updateCommand);
+autoRoute.addEventListener("change", updateCommand);
 updateCommand();
 
 function copyButton(id, getText) {

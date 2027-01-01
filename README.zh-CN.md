@@ -29,13 +29,19 @@
 
 **ThinkShift** 把起草、核对、局部修订和复查放进当前对话。给它一份草稿和几条规则，已经确认的内容就能原样保留。使用 [Agent Skill](./.agents/skills/thinkshift/SKILL.md) 无需另配模型 API Key，也不用运行 Python 或 MCP 服务。
 
-### 让主模型分工
+### 直接描述任务，让 Codex 判断是否分工
 
-> `$thinkshift` 请实际使用原生子代理，自主分配思考强度。为产品公告拟一个搜索提速的短标题，写一句从“文件”菜单选择“导出 CSV”的说明，核对原稿中的“所有人均可离线使用”。只有 Pro 用户有离线权限。请独立复核，只改错误项，并列出实际调用记录。
+用 [uv](https://docs.astral.sh/uv/) 启用一次，之后新开对话即可，无需输入 `$thinkshift`。
 
-主模型先判断工作能否拆开，再根据宿主权限、可用并发数和强度档位分配任务。简单修改可以留在当前对话。一次[真实协同测试](./examples/native-review/)中，两个子代理分别以 `low` 和 `medium` 起草，`high` 评审驳回一条，修订后由新评审复核。共五个子代理，四轮完成。
+```sh
+uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
+```
 
-强度指向宿主请求的参数。没有调档权限时使用宿主默认值。没有独立上下文时说明共享上下文的限制，无法委派时标明自检。宿主若要求用户明确授权，请在请求里写明使用原生子代理。Skill 不调用额外模型 API，宿主仍会计入使用量。
+> 为社区活动中心写首页短标题、前台预约清单和边界验收表。会员每天最多预约两小时，断网只登记意向。请核对三份材料，纠正“断网也能锁定名额”的旧文案。
+
+简单改写由主模型直接完成。多项交付或约束相互影响时，主模型按职责分配原生子代理，合并结果后独立复核。可用档位由当前模型和宿主决定，最高可到 `xhigh`、`max`、`ultra`。无法确认档位时使用宿主默认值。宿主用量照常计算。[查看无口令实测](./examples/auto-routing/) · [查看五次调用的定向返工示例](./examples/native-review/)
+
+`--auto` 会向 Codex 用户级指令文件添加可移除的规则，影响新对话。把命令末尾的 `--install --auto` 换成 `--auto-status` 可查看配置，换成 `--no-auto` 可移除规则并保留 Skill。仅安装 ZIP 或省略 `--auto` 时，自动匹配取决于宿主。[配置范围和限制](./integrations/codex/README.md#automatic-routing-in-codex)
 
 **局部修订示例**
 
@@ -49,7 +55,7 @@
 
 ### 在现有 Agent 里使用
 
-**下载即用** · [下载 v0.4.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.4.0/thinkshift-skill-v0.4.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)，再新开对话。直接使用无需 Python 或 uv。可选的文本任务调度脚本使用 Python 3.11+ 标准库。
+**下载即用** · [下载 v0.5.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)，再新开对话。直接使用无需 Python 或 uv。可选的文本任务调度脚本使用 Python 3.11+ 标准库。
 
 **临时用一次**，把下面这句话连同草稿和规则发给能读取 GitHub 的 Agent。若无法打开链接，可直接粘贴 [Skill 正文](./.agents/skills/thinkshift/SKILL.md)。
 
@@ -64,7 +70,7 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --ins
 uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
 ```
 
-新开对话，直接描述需求，或在 Codex 输入 `$thinkshift`、Claude Code 输入 `/thinkshift`。自动匹配由宿主决定。原版 v0.3.0 可重复执行安装命令升级。请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
+新开对话，直接描述需求，或在 Codex 输入 `$thinkshift`、Claude Code 输入 `/thinkshift`。自动匹配由宿主决定。原版 v0.3.0 和 v0.4.0 可重复执行安装命令升级。请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
 
 ### 还可以拿它检查什么？
 
@@ -337,6 +343,7 @@ uv run pytest
 - [x] 免 Key Antigravity 自动发现工作区插件（`--skill-only` / `--local --install`）、安全加固 MCP 评审门与 `RetryPolicy` / 并发弹性层（`v0.2.2`）
 - [x] 通用 Agent Skill、产品公告示例和流水线实时进度（`v0.3.0`）
 - [x] 原生子代理按任务分配思考强度、隔离复核、定向返工及本地回执校验（`v0.4.0`）
+- [x] Codex 自动分工、按当前模型能力分配推理强度（`v0.5.0`）
 - [ ] 发布多模型真实世界 benchmark 包（Gemini / OpenAI / Anthropic / DeepSeek / Ollama）
 - [ ] 跨 prompt/模型版本的 trace 回放与回归 diff
 
