@@ -32,45 +32,66 @@
 
 [逐轮回放](https://zh683.github.io/thinkshift/?lang=zh#replay) · [查看五次调用的结果](./examples/native-review/record.json) · [对比三组模拟示例](https://zh683.github.io/thinkshift/?lang=zh#examples)
 
-## 在 Codex 启用自动分工 · v0.5.0
+## 先试用 · v0.5.0——不改全局配置
 
-用 [uv](https://docs.astral.sh/uv/) 运行一次以下命令。它会安装 Skill，并在 **Codex 用户级** 指令文件 `$CODEX_HOME/AGENTS.md`（通常是 `~/.codex/AGENTS.md`）中添加一段可移除的规则。
+按你愿意投入的程度选一步。下面三步都不会改你的用户级 Agent 指令。
 
-```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install --auto
-```
+### 1. 临时用一次，不安装
 
-**新开对话**，像平常一样描述任务，无需输入 `$thinkshift`。可以试试这段话。
-
-> 给社区活动中心写场地预约首页标题、前台操作清单和边界验收表。只有会员能预约，每人每天累计最多两小时。断网只登记意向。纠正旧文案“断网也能锁定名额”，原样保留“请携带会员卡。”
-
-[查看 Codex 处理类似任务的实测记录](./examples/auto-routing/)。那次测试中，宿主限制了文件读取，主代理仅依据用户级指令完成了分工。
-
-Skill 沿用当前 Agent 的权限和用量额度。对话中**无需另配模型 API Key、Python 或 MCP 服务**。把 `--install --auto` 换成 `--auto-status` 可查看配置，换成 `--no-auto` 可移除自动分工规则并保留 Skill。[配置范围、覆盖规则和限制](./integrations/codex/README.md#automatic-routing-in-codex)
-
-<details>
-<summary><strong>其他使用方式</strong> · ZIP、单次对话、Claude Code、Cursor 或 Antigravity</summary>
-
-### 在现有 Agent 里使用
-
-**下载即用** · [下载 v0.5.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)，再新开对话。直接使用无需 Python 或 uv。可选的文本任务调度脚本使用 Python 3.11+ 标准库。
-
-**临时用一次**，把下面这句话连同草稿和规则发给能读取 GitHub 的 Agent。若无法打开链接，可直接粘贴 [Skill 正文](./.agents/skills/thinkshift/SKILL.md)。
+把下面这句话连同草稿和规则发给能读取 GitHub 的 Agent。若无法打开链接，可直接粘贴 [Skill 正文](./.agents/skills/thinkshift/SKILL.md)。
 
 > 请读取 https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md ，在当前对话里按它的流程核对草稿，只改不符合要求的条目，最后告诉我改了哪里。
 
-**经常使用**，可直接用 Codex 打开本仓库，或把 [Skill 文件夹](./.agents/skills/thinkshift/) 复制进常用 Agent 的技能目录。装有 [uv](https://docs.astral.sh/uv/) 时，按所用 Agent 选一行执行，即可跨项目使用。
+**成功的样子：** Agent 报告检查了什么，只改不符合规则的条目，已通过的条目逐字保留；若只能自查，会明确说明。
+
+### 2. 确定性演示——预设数据，无需 Key、不耗额度
+
+装有 [uv](https://docs.astral.sh/uv/) 时运行内置的更新公告演示。它使用脚本化的模拟数据，不消耗模型额度，每次行为一致：
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup codex --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup claude --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --install
-uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
 ```
 
-新开对话，直接描述需求，或在 Codex 输入 `$thinkshift`、Claude Code 输入 `/thinkshift`。自动匹配由宿主决定。原版 v0.3.0 和 v0.4.0 可重复执行安装命令升级。请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
+**成功的样子：** 评审标出“所有人都能离线使用”那一行，修订差异显示 `1/3 touched`（只改这一行，改为仅 Pro 可用），第二轮评审显示 `PASS`。输出中的成本和耗时是模拟值，不是真实模型用量。
 
-</details>
+### 3. 只安装 Skill
+
+**下载压缩包** · [下载 v0.5.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)。直接使用无需 Python 或 uv。
+
+**或用 uv 安装**，按所用 Agent 选一行执行。只安装 Skill 文件夹，不动你的全局指令：
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antigravity --install --skill-only
+```
+
+**成功的样子：** 命令输出 `Installed ThinkShift skill in <路径>`。然后**新开对话**，用一个包含多份交付物或多条互相影响规则的任务显式调用——Codex 输入 `$thinkshift`，Claude Code 输入 `/thinkshift`。简单修改由主模型直接完成、不启动子代理是正常现象，不代表没装上。原版 v0.3.0 和 v0.4.0 可重复执行安装命令升级，请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
+
+## 进阶：在 Codex 启用自动分工
+
+确认 Skill 好用之后，可以让 Codex 自己判断何时分工。这一步**会**改用户级配置：它安装 Skill，并在 `$CODEX_HOME/AGENTS.md`（通常是 `~/.codex/AGENTS.md`，或当前生效的覆盖文件）中添加一段带标记、可移除的规则，你的其他指令不受影响。
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto
+```
+
+**验证是否生效**——下面这条状态命令只读取配置：
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --auto-status
+```
+
+成功时输出 `Automatic routing enabled in <路径>/AGENTS.md`。若输出 `disabled`，说明自动分工未开启，只能显式输入 `$thinkshift` 调用。
+
+然后**新开对话**，不用输入 `$thinkshift`，像平常一样描述一个复杂任务：
+
+> 给社区活动中心写场地预约首页标题、前台操作清单和边界验收表。只有会员能预约，每人每天累计最多两小时。断网只登记意向。纠正旧文案“断网也能锁定名额”，原样保留“请携带会员卡。”
+
+简单任务不启动子代理是预期行为。要确认自动分工真的触发，用上面这种多份独立交付物加多条互相影响规则的任务，看主代理是否报告了子代理调用；若宿主禁止分工，它应明确标明是自查。
+
+**关闭方法：** 把 `--install --auto` 换成 `--no-auto`，即可移除自动分工规则并保留 Skill。完全卸载时再删除已安装的 `thinkshift` Skill 文件夹（Codex 为 `~/.agents/skills/thinkshift`）。[配置范围、覆盖规则和限制](./integrations/codex/README.md#automatic-routing-in-codex)
 
 ## 还可以拿它检查什么？
 
@@ -96,6 +117,11 @@ Skill 默认最多允许**两个子代理并发、共八次调用、两轮修订
 
 [阅读分工规则](./.agents/skills/thinkshift/SKILL.md) · [用 Python 3.11+ 离线核对记录](./examples/native-review/#reproduce-or-inspect) · [阅读设计依据](./docs/research.md)
 
+
+## 证据与当前状态
+
+[Codex 实测记录](./examples/native-review/)和[自动分工测试](./examples/auto-routing/)是真实运行记录；自动分工那次宿主限制了文件读取，主代理仅依据用户级指令完成了分工。它们证明的是机制能跑通，不是已测得的节省：目前还没有对照验证能说明 ThinkShift 在成本或质量上优于全程低强度或全程高强度。仓库自带的 benchmark 是脚本化的模拟自检，不应作为结果引用（见下方模拟评测）。
+
 ## 可选的 Python 和 MCP 工具
 
 需要重复运行 YAML 流程、指定模型参数、记录用量或导出执行轨迹时，可以使用 Python 3.11+ 运行时。原生 Skill 可独立运行。
@@ -108,9 +134,9 @@ Skill 默认最多允许**两个子代理并发、共八次调用、两轮修订
 以下命令默认使用预设数据，展示局部修订过程和模拟用量。要核对自己的草稿，直接用上面的 Skill 即可。
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo release-notes
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo api-spec --async
-uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --async
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo api-spec --async
+uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo storyboard --async
 ```
 
 <p align="center">
@@ -121,22 +147,22 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift demo storyboard --
 
 ```bash
 # Google Gemini（Interactions API thinking_level）
-GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider gemini --async
+GEMINI_API_KEY=... uvx --from "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider gemini --async
 
 # DeepSeek（NONE/LOW/MED -> deepseek-flash，HIGH/MAX -> deepseek-v4-pro）
-DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider deepseek --async
+DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider deepseek --async
 
 # 本地 Ollama（零 API 成本：qwen3:8b -> deepseek-r1:14b）
-uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git" thinkshift demo release-notes --provider ollama --async
+uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider ollama --async
 ```
 
 或安装到你的 Python 项目：
 
 ```bash
-pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git"             # 核心运行时 + CLI + MCP 服务器 + mock
-pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git"     # Google Gemini（google-genai）
-pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git"     # OpenAI / DeepSeek / Ollama / OpenRouter
-pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git"  # Anthropic Claude adaptive thinking + effort
+pip install "thinkshift @ git+https://github.com/zh683/thinkshift.git@v0.5.0"             # 核心运行时 + CLI + MCP 服务器 + mock
+pip install "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"     # Google Gemini（google-genai）
+pip install "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"     # OpenAI / DeepSeek / Ollama / OpenRouter
+pip install "thinkshift[anthropic] @ git+https://github.com/zh683/thinkshift.git@v0.5.0"  # Anthropic Claude adaptive thinking + effort
 ```
 
 </details>
@@ -266,7 +292,7 @@ MCP 服务器默认使用真实 provider（`--provider gemini`），评审门不
       "command": "uvx",
       "args": [
         "--from",
-        "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git",
+        "thinkshift[gemini] @ git+https://github.com/zh683/thinkshift.git@v0.5.0",
         "thinkshift",
         "mcp",
         "--provider",
