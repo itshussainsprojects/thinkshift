@@ -29,7 +29,15 @@
 
 **ThinkShift** gives your agent a repeatable way to draft, check each item against your requirements, and preserve the parts you already approved. The [Agent Skill](./.agents/skills/thinkshift/SKILL.md) runs in your current chat with **no separate model API key, Python runtime or MCP server**.
 
-> **Try this** · “Use ThinkShift to check these release notes. Only Pro users get offline access. Keep accurate lines exactly as written.”
+### Let your agent split the work
+
+> `$thinkshift` Use real native subagents and choose reasoning efforts. Draft a short headline about faster search and an instruction to select File then Export CSV. Check the existing line “Everyone gets offline access.” Only Pro users qualify. Request an independent review, repair only rejected items and report actual calls.
+
+The coordinator chooses the split based on dependencies, host permissions, available slots and supported efforts. Simple edits can stay local. In [one live run](./examples/native-review/), two workers drafted at requested `low` and `medium`. A `high` reviewer rejected one line. A repair worker and a fresh reviewer finished the job. Five child agents, four waves.
+
+Efforts are requests to the host. Without overrides, workers use the host default. Shared-context reviews and self-checks are labeled. Some hosts require explicit user authorization for delegation. No additional provider API is used. Normal host usage applies.
+
+**Example of a targeted edit**
 
 | Draft | Reviewed copy |
 | --- | --- |
@@ -41,7 +49,7 @@
 
 ### Use it with the agent you already have
 
-**Install from a ZIP** · [Download the v0.3.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.3.0/thinkshift-skill-v0.3.0.zip), extract it and place the whole `thinkshift` folder in [your agent’s skills directory](./integrations/codex/README.md). Start a new chat. No Python or uv required.
+**Install from a ZIP** · [Download the v0.4.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.4.0/thinkshift-skill-v0.4.0.zip), extract it and place the whole `thinkshift` folder in [your agent’s skills directory](./integrations/codex/README.md). Start a new chat. Direct use requires no Python or uv. The optional text planner uses Python 3.11+ and its standard library.
 
 **One task, no install.** Give an agent with repository access this instruction, followed by your draft and rules. If it cannot open links, paste the [skill text](./.agents/skills/thinkshift/SKILL.md) into the chat.
 
@@ -56,7 +64,7 @@ uvx --from git+https://github.com/zh683/thinkshift thinkshift setup cursor --ins
 uvx --from git+https://github.com/zh683/thinkshift thinkshift setup antigravity --install --skill-only
 ```
 
-Start a new chat. Ask naturally or invoke `$thinkshift` in Codex or `/thinkshift` in Claude Code. Automatic selection depends on the host. A fresh reviewer is used when permitted and available. Otherwise the agent identifies a **self-check**. Your host’s usual usage limits apply. [Install paths and troubleshooting](./integrations/codex/README.md)
+Start a new chat. Ask naturally or invoke `$thinkshift` in Codex or `/thinkshift` in Claude Code. Automatic selection depends on the host. Run the same setup command to upgrade an unmodified v0.3.0 installation. Back up custom edits first. [Install paths and troubleshooting](./integrations/codex/README.md)
 
 ### What can you check?
 
@@ -329,6 +337,7 @@ uv run pytest
 - [x] Stage cognitive modes (`divergent | balanced | convergent`), 9-paper research foundations & bilingual EN/ZH docs (`v0.2.2`)
 - [x] Zero-Key Antigravity workspace plugin (`--skill-only` / `--local --install`), hardened MCP review-gate safety, `RetryPolicy` & concurrency resilience layer (`v0.2.2`)
 - [x] Portable Agent Skill, release notes example and live pipeline progress (`v0.3.0`)
+- [x] Native subagent effort routing, fresh review, scoped repairs and offline receipt validation (`v0.4.0`)
 - [ ] Published multi-model real-world benchmark pack (Gemini / OpenAI / Anthropic / DeepSeek / Ollama)
 - [ ] Trace replay & regression diffing across prompt/model revisions
 
