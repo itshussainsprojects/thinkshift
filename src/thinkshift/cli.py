@@ -217,6 +217,7 @@ def _cmd_demo(args: argparse.Namespace, console: Console) -> int:
 
 
 BUILTIN_EXAMPLES = {
+    "code-review": "examples/code-review.yaml",
     "release-notes": "examples/release-notes.yaml",
     "storyboard": "examples/storyboard.yaml",
 }
