@@ -52,12 +52,12 @@
 
 **ThinkShift** 是一款适用于编程、研究、写作和策划的 [Agent Skill](./.agents/skills/thinkshift/SKILL.md)。它在现有对话中运行，**无需另配模型 API Key**。在 Codex 启用自动分工后，简单修改由主模型直接完成。复杂任务可以交给多个原生子代理，按职责分配推理强度，最后由新的子代理独立复核。
 
-[![ThinkShift 60fps Cinetic 动效短片：低思考大胆发散，新鲜主审红笔只改错行 B，墨水粒子定向重写 B，A 与 C 逐字保留。](./assets/replay.gif)](https://zh683.github.io/thinkshift/thinkshift-cinetic.mp4)
+[![ThinkShift 真实终端实机演示：thinkshift install --list 展示 12 款宿主支持，随后运行 thinkshift demo release-notes 展示隔离主审标出 lines[1] 并精准修补 1/3。](./assets/replay.gif)](https://zh683.github.io/thinkshift/?lang=zh#replay)
 
 <p align="center">
-  <a href="https://zh683.github.io/thinkshift/thinkshift-cinetic.mp4"><strong>▶ 观看 60fps 高清动效短片（12 秒 · 720p60 MP4）</strong></a> ·
-  <a href="https://zh683.github.io/thinkshift/?lang=zh#replay">逐轮交互回放</a> ·
-  <sub>基于 Cinetic Studio 渲染合成</sub>
+  <a href="https://zh683.github.io/thinkshift/?lang=zh#replay"><strong>交互式四轮回放</strong></a> ·
+  <a href="https://zh683.github.io/thinkshift/thinkshift-demo.mp4">观看高清实机录屏（MP4）</a> ·
+  <sub>真实终端输出 · 确定性 mock 自检演示</sub>
 </p>
 
 **调用五次，只改一行。** 这次 [Codex 实测](./examples/native-review/)使用了一款虚构应用的更新公告。原稿说所有人都能离线使用，评审发现只有 Pro 用户享有该权限。修订代理只改了 B 这一句，搜索标题和导出说明都逐字保留。

@@ -52,12 +52,12 @@
 
 **ThinkShift** is an [Agent Skill](./.agents/skills/thinkshift/SKILL.md) for code, research, writing and planning. It runs in your current chat with **no separate model API key**. With automatic routing enabled in Codex, simple edits stay local. For complex tasks, Codex can split the work among native subagents, choose reasoning effort by role and ask a fresh reviewer to check the result.
 
-[![ThinkShift 60fps Cinetic kinetic showcase: Daydream cheap, review only what broke — ink particles rewrite only broken line B while A and C stay verbatim.](./assets/replay.gif)](https://zh683.github.io/thinkshift/thinkshift-cinetic.mp4)
+[![Real ThinkShift CLI hands-on demo: thinkshift install --list across 12 hosts, followed by thinkshift demo release-notes showing isolated HIGH review flagging lines[1] and surgical 1/3 patch diff.](./assets/replay.gif)](https://zh683.github.io/thinkshift/#replay)
 
 <p align="center">
-  <a href="https://zh683.github.io/thinkshift/thinkshift-cinetic.mp4"><strong>▶ Watch 60fps kinetic film (12s · 720p60 MP4)</strong></a> ·
-  <a href="https://zh683.github.io/thinkshift/#replay">Interactive 4-wave stepper</a> ·
-  <sub>Motion composited with Cinetic Studio</sub>
+  <a href="https://zh683.github.io/thinkshift/#replay"><strong>Interactive 4-wave replay</strong></a> ·
+  <a href="https://zh683.github.io/thinkshift/thinkshift-demo.mp4">Watch full CLI recording (MP4)</a> ·
+  <sub>Real terminal output · mock self-check demo</sub>
 </p>
 
 **Five calls, one line changed.** In this [recorded Codex run](./examples/native-review/), a fictional app’s release notes promised offline access to everyone. The reviewer flagged line B, and one agent corrected it to “Only Pro users get offline access.” The search headline and export instructions stayed unchanged.
