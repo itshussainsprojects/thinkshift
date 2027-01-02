@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -126,3 +127,46 @@ def test_cli_list_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Built-in Demos" in legacy.out
     assert "Unified Thinking Effort Mapping" in legacy.out
     assert legacy.err == ""
+
+
+def test_code_review_builtin_example(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pipeline = load_pipeline_yaml(
+        files("thinkshift").joinpath("examples/code-review.yaml").read_text(encoding="utf-8")
+    )
+    assert pipeline.global_invariants
+    target = pipeline.review_target_stage
+    assert target is not None
+    assert target.item_field == "findings"
+    provider = MockProvider()
+    result = pipeline.run("Review auth middleware PR", provider=provider)
+    assert result.status == "approved"
+    assert result.rework_rounds == 1
+    assert [request.target_indices for request in provider.requests if request.kind == "patch"] == [
+        (1,)
+    ]
+    initial = result.initial_artifacts["patch_plan"].model_dump()["findings"]
+    final = result.artifacts["patch_plan"].model_dump()["findings"]
+    assert initial[0] == final[0]
+    assert initial[1] != final[1]
+    assert final[1]["recommendation"] == "Request authentication regression tests before approval."
+
+    monkeypatch.chdir(tmp_path)
+    trace_path = tmp_path / "review.json"
+    assert (
+        cli_main(
+            [
+                "run",
+                "--example",
+                "code-review",
+                "--task",
+                "Review auth middleware PR",
+                "--json-out",
+                str(trace_path),
+            ]
+        )
+        == 0
+    )
+    trace = json.loads(trace_path.read_text(encoding="utf-8"))
+    assert trace["status"] == "approved"
+    assert trace["rework_rounds"] == 1
+    assert trace["simulated"] is True
