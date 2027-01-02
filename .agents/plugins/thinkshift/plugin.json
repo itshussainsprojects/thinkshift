@@ -1,7 +1,7 @@
 {
   "name": "thinkshift",
   "displayName": "ThinkShift",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Coordinate native subagents at different reasoning efforts, review in a fresh context and fix only failed items when the host permits. No separate model API key.",
   "author": {
     "name": "Zeno",

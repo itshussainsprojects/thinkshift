@@ -16,17 +16,39 @@
   <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
-# Let your agent split the work and fix only what failed
+# Let your agent daydream cheap, then hire a fresh skeptic
 
 <p align="left">
   <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/zh683/thinkshift/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=121316&amp;color=18181b" /></a>
   <a href="https://github.com/zh683/thinkshift/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;label=release&amp;labelColor=121316&amp;color=ff5a26" /></a>
+  <a href="#3-install-the-skill-only"><img alt="Works with 12 agents" src="https://img.shields.io/badge/works_with-12_agents-18181b?style=flat-square&amp;labelColor=121316" /></a>
   <a href="https://zh683.github.io/thinkshift/"><img alt="Interactive Replay" src="https://img.shields.io/badge/replay-live-18181b?style=flat-square&amp;labelColor=121316" /></a>
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-fafafa?style=flat-square&amp;labelColor=121316" /></a>
   <a href="https://github.com/zh683"><img alt="Crafted by Zeno (@zh683)" src="https://img.shields.io/badge/by-Zeno_%28%40zh683%29-18181b?style=flat-square&amp;labelColor=121316" /></a>
 </p>
 
-> **Before you install:** ThinkShift runs inside a host agent — Codex, Claude Code, Cursor or Antigravity — and needs that host to allow native subagents. It uses your existing plan quota (by default at most eight child calls per task); "no extra API key" does not mean free. Simple tasks stay local and do not spawn subagents.
+> **Why ThinkShift exists:** Max reasoning on every turn is slow, pricey, and grinds creative ideas into safe clichés (*diversity collapse*). Same-thread self-review rationalizes its own mistakes — or rewrites the whole draft and breaks lines that already worked. **ThinkShift** lets your agent **diverge at low effort**, sends the draft to a **fresh zero-history skeptic (`high`)**, and **surgically patches only what failed**.
+
+> **Before you install:** ThinkShift runs inside your host agent — **12 hosts supported** (Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot CLI, Windsurf, Kiro, Trae, Qwen Code, Kimi Code) — and needs native subagents enabled. It uses your existing plan quota (default max 8 child calls per task); "no extra API key" does not mean free. Simple tasks stay local.
+
+<p align="center">
+  <a href="https://zh683.github.io/thinkshift/#replay">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/compare-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/compare-light.svg" />
+      <img alt="Without ThinkShift vs With ThinkShift — recorded 5-call Codex run where only broken line B changes while A and C stay verbatim" src="./assets/compare-dark.svg" width="100%" />
+    </picture>
+  </a>
+</p>
+
+### Four verb modes you can invoke right in chat
+
+| Verb | What happens |
+| --- | --- |
+| `diverge` | Explore distinct creative/design angles at `low` effort first, then select and refine with a fresh `high` reviewer. |
+| `review` | Skip drafting and repairs; run a fresh zero-history `high` reviewer and return concrete findings by ID only. |
+| `patch` | Fix only flagged IDs against rules and findings; keep every passing item verbatim and recheck fresh. |
+| `auto` | Default adaptive gate: keep trivial edits local; split multi-part or constraint-heavy tasks across native subagents. |
 
 **ThinkShift** is an [Agent Skill](./.agents/skills/thinkshift/SKILL.md) for code, research, writing and planning. It runs in your current chat with **no separate model API key**. With automatic routing enabled in Codex, simple edits stay local. For complex tasks, Codex can split the work among native subagents, choose reasoning effort by role and ask a fresh reviewer to check the result.
 
@@ -36,7 +58,7 @@
 
 [Step through the run](https://zh683.github.io/thinkshift/#replay) · [Inspect the five results](./examples/native-review/record.json) · [Compare three scripted examples](https://zh683.github.io/thinkshift/#examples)
 
-## Try it first · v0.5.0 — no global config changes
+## Try it first · v0.6.0 — no global config changes
 
 Start with whichever step matches how much you want to commit. None of these three changes your user-wide agent instructions.
 
@@ -53,22 +75,30 @@ Give an agent with repository access this instruction, followed by your draft an
 With [uv](https://docs.astral.sh/uv/), run the built-in release-notes demo. It uses scripted mock data, so it costs no model quota and always behaves the same way:
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift demo release-notes
 ```
 
 **Success looks like:** the reviewer flags the line promising offline access to everyone, the patch diff shows `1/3 touched` (only that line changes to "available only on Pro"), and the second review gate shows `PASS`. The costs and timings printed are simulated, not real model usage.
 
 ### 3. Install the skill only
 
-**From a ZIP** · [Download the v0.5.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip), extract it and place the whole `thinkshift` folder in [your agent's skills directory](./integrations/codex/README.md). Direct use requires no Python or uv.
-
-**Or with uv**, run **one** command for your host. This installs only the skill folder; it does not touch your global instructions:
+**One-line auto-detect across 12 hosts** (scans your machine for Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, Copilot CLI, Windsurf, Kiro, Trae, Qwen Code, Kimi Code — never edits global instructions):
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup claude --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup cursor --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antigravity --install --skill-only
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift install
+```
+
+Preview first with `--dry-run`, inspect all 12 hosts with `--list`, or target specific hosts (`--host codex --host claude`).
+
+**Or from a ZIP** · [Download the v0.6.0 skill](https://github.com/zh683/thinkshift/releases/download/v0.6.0/thinkshift-skill-v0.6.0.zip), extract it and place the whole `thinkshift` folder in [your agent's skills directory](./integrations/codex/README.md). Direct use requires no Python or uv.
+
+**Or per-host setup command**:
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup antigravity --install --skill-only
 ```
 
 **Success looks like:** the command prints `Installed ThinkShift skill in <path>`. Then start a **new chat** and invoke it explicitly — `$thinkshift` in Codex or `/thinkshift` in Claude Code — with a task that has several deliverables or interacting rules. A simple edit staying local without subagents is normal, not a failed install. Run the same setup command to upgrade an unmodified v0.3.0 or v0.4.0 installation; back up custom edits first. [Install paths and troubleshooting](./integrations/codex/README.md)
@@ -78,7 +108,7 @@ uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antig
 Once the skill works for you, you can let Codex decide on its own when to split work. This step **does** change user-wide configuration: it installs the skill and adds a removable, marker-delimited instruction block to `$CODEX_HOME/AGENTS.md` (usually `~/.codex/AGENTS.md`, or its active override file). Your other instructions are left untouched.
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup codex --install --auto
 ```
 
 **Verify it took effect** — this status command only reads the configuration:
@@ -358,6 +388,10 @@ thinkshift setup codex                                                # Print co
 
 </details>
 
+## Hall of Catches & Real Runs
+
+Where did your agent silently slip up until a fresh reviewer caught it? Inspect our [recorded real runs & submission protocol](./benchmarks/real-runs/README.md), or [submit your own anonymized catch](https://github.com/zh683/thinkshift/issues/new?template=share_example.yml) (English or Chinese welcome).
+
 ## Development
 
 Read the [contribution guide](./CONTRIBUTING.md) or [propose a benchmark task](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml).
@@ -384,6 +418,7 @@ uv run pytest
 - [x] Portable Agent Skill, release notes example and live pipeline progress (`v0.3.0`)
 - [x] Native subagent effort routing, fresh review, scoped repairs and offline receipt validation (`v0.4.0`)
 - [x] Opt-in automatic routing in Codex and per-model effort limits (`v0.5.0`)
+- [x] Zero-arg `thinkshift install` across 12 coding agents, verb modes (`diverge`/`review`/`patch`/`auto`), side-by-side real-run comparison & unified Zeno sketchbook visuals (`v0.6.0`)
 - [ ] Published multi-model real-world benchmark pack (Gemini / OpenAI / Anthropic / DeepSeek / Ollama)
 - [ ] Trace replay & regression diffing across prompt/model revisions
 

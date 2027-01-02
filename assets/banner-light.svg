@@ -29,7 +29,7 @@
   <!-- LEFT COLUMN -->
   <rect x="38" y="28" width="332" height="26" rx="13" fill="#f4f4f0" stroke="#18181b" stroke-width="1.2" />
   <circle cx="53" cy="41" r="3.6" fill="#f34c14" class="pulse" />
-  <text x="65" y="45" fill="#18181b" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8" font-weight="600" letter-spacing="0.3">v0.5.0 · native subagents · auto-routing</text>
+  <text x="65" y="45" fill="#18181b" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8" font-weight="600" letter-spacing="0.3">v0.6.0 · works with 12 agents · auto-install</text>
 
   <text x="38" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
     <tspan fill="#18181b" font-size="52" font-weight="800" letter-spacing="-1.6">ThinkShift</tspan>
@@ -55,7 +55,7 @@
 
   <text x="40" y="244" fill="#52525b" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">
     <tspan fill="#18181b" font-weight="700">$</tspan>
-    <tspan fill="#27272a"> uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo</tspan>
+    <tspan fill="#27272a"> uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift install</tspan>
   </text>
 
   <!-- RIGHT COLUMN: Sketchbook Whiteboard + Zeno Melting Bear -->

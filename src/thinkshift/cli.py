@@ -1,4 +1,4 @@
-"""Command-line interface for ThinkShift (`demo`, `run`, `bench`, `mcp`, `list`)."""
+"""Command-line interface for ThinkShift (`install`, `setup`, `demo`, `run`, `bench`, `mcp`, `list`)."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from thinkshift.effort import (
     gemini_thinking_level,
 )
 from thinkshift.engine import EventCallback, Pipeline, PipelineEvent
+from thinkshift.hosts import HOST_BY_KEY, HOST_KEYS, HOST_SPECS, HostSpec, detect_installed_hosts
 from thinkshift.mcp_server import serve_stdio
 from thinkshift.providers import (
     AnthropicProvider,
@@ -296,7 +297,10 @@ _PROVIDER_API_KEY_ENV: dict[str, str] = {
 }
 
 
-_SKILL_ROOTS = {"codex": ".agents", "claude": ".claude", "cursor": ".cursor"}
+# All non-antigravity host keys that install the portable skill directory directly.
+_SKILL_HOSTS: dict[str, HostSpec] = {
+    spec.key: spec for spec in HOST_SPECS if spec.kind == "skill"
+}
 
 
 def _load_plugin_asset(filename: str) -> str:
@@ -321,6 +325,7 @@ _STOCK_FILES = {
     "SKILL.md": {
         "03c3c57a9aa9388ba2e67b21ec65a9ba986e75f23d62fccd9537339198bd6af1",
         "bd170a2291ccad463d6dcd1cf425c157790a21fc295d41e4bb73646ed99efcc9",
+        "bad54aac091f05dd8c99d1ddf148d13c5749c632305fcf863a5a0012ee5ba389",
     },
     "openai.yaml": {
         "1270017507c32e6ce0827f6374c564eacce4775223ac87ec97b8df029526227f",
@@ -460,11 +465,11 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
             console.print("Start a new Codex chat to load the updated instructions.")
         return 0
 
-    if target in _SKILL_ROOTS:
+    if target in _SKILL_HOSTS:
         dest = (
             Path(args.target_dir).expanduser()
             if args.target_dir
-            else Path.home() / _SKILL_ROOTS[target] / "skills" / "thinkshift"
+            else _SKILL_HOSTS[target].destination()
         )
         if install:
             try:
@@ -555,6 +560,105 @@ def _cmd_setup(args: argparse.Namespace, console: Console) -> int:
         return 0
 
     raise ValueError(f"Unsupported setup target '{target}'.")
+
+
+def _cmd_install(args: argparse.Namespace, console: Console) -> int:
+    """Zero-arg auto-detecting installer across all 12 supported coding agent hosts."""
+    home = Path.home()
+    if args.list_hosts:
+        table = Table(
+            title=f"Supported Host Agents ({len(HOST_SPECS)})",
+            box=box.ROUNDED,
+            header_style="bold",
+        )
+        table.add_column("Host", style="bold cyan")
+        table.add_column("Name", style="bold")
+        table.add_column("Detected")
+        table.add_column("Destination")
+        for spec in HOST_SPECS:
+            detected = "[green]yes[/green]" if spec.is_detected(home) else "[dim]no[/dim]"
+            table.add_row(spec.key, spec.display_name, detected, str(spec.destination(home)))
+        console.print(table)
+        return 0
+
+    if args.all_hosts:
+        targets: list[HostSpec] = list(HOST_SPECS)
+    elif args.hosts:
+        raw_keys: list[str] = []
+        for entry in args.hosts:
+            raw_keys.extend(part.strip().lower() for part in entry.split(",") if part.strip())
+        unknown = [k for k in raw_keys if k not in HOST_BY_KEY]
+        if unknown:
+            console.print(
+                f"Unknown host(s): {', '.join(unknown)}. Choose from: {', '.join(HOST_KEYS)}.",
+                markup=False,
+            )
+            return 1
+        seen: set[str] = set()
+        targets = []
+        for key in raw_keys:
+            if key not in seen:
+                seen.add(key)
+                targets.append(HOST_BY_KEY[key])
+    else:
+        targets = detect_installed_hosts(home)
+
+    if args.target_dir and len(targets) != 1:
+        console.print("--target-dir requires selecting exactly one host via --host <agent>.")
+        return 1
+
+    if not targets:
+        fallback = Path.cwd() / ".agents" / "skills" / "thinkshift"
+        if args.dry_run:
+            console.print(
+                f"No installed host config directories detected under {home}. "
+                f"Would install portable workspace skill to {fallback}",
+                markup=False,
+            )
+            return 0
+        try:
+            _install_skill("codex", fallback)
+        except (OSError, UnicodeError) as exc:
+            console.print(f"Skill installation failed: {exc}", markup=False)
+            return 1
+        console.print(f"Installed ThinkShift skill in {fallback}", markup=False)
+        console.print(
+            "No global host config folder was detected; installed portable workspace skill instead. "
+            f"Pass --host <agent> ({', '.join(HOST_KEYS)}) or --list to target a specific host.",
+            markup=False,
+        )
+        return 0
+
+    if args.dry_run:
+        console.print(f"Would install ThinkShift into {len(targets)} host(s):")
+        for spec in targets:
+            dest = Path(args.target_dir).expanduser() if args.target_dir else spec.destination(home)
+            console.print(f"  • {spec.display_name} ({spec.key}) → {dest}", markup=False)
+        return 0
+
+    installed: list[tuple[HostSpec, Path]] = []
+    for spec in targets:
+        dest = Path(args.target_dir).expanduser() if args.target_dir else spec.destination(home)
+        try:
+            if spec.kind == "antigravity_plugin":
+                _install_antigravity_plugin(dest, None)
+            else:
+                _install_skill(spec.key, dest)
+        except (OSError, UnicodeError) as exc:
+            console.print(
+                f"Skill installation failed for {spec.key} ({dest}): {exc}",
+                markup=False,
+            )
+            return 1
+        installed.append((spec, dest))
+
+    for spec, dest in installed:
+        console.print(f"Installed ThinkShift skill in {dest} ({spec.display_name})", markup=False)
+    console.print(
+        f"Ready across {len(installed)} host(s). Start a new chat and try "
+        "`diverge`, `review`, `patch`, or `auto` — no extra API key or global instruction edits."
+    )
+    return 0
 
 
 def _add_provider_flags(parser: argparse.ArgumentParser, *, default_provider: str = "mock") -> None:
@@ -666,11 +770,48 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_provider_flags(mcp_p, default_provider="gemini")
 
+    install_p = subparsers.add_parser(
+        "install",
+        help="Auto-detect installed coding agents (12 hosts supported) and install the ThinkShift skill.",
+    )
+    install_p.add_argument(
+        "--host",
+        dest="hosts",
+        action="append",
+        default=None,
+        help=f"Specific host(s) to install (repeatable or comma-separated): {', '.join(HOST_KEYS)}.",
+    )
+    install_p.add_argument(
+        "--all",
+        dest="all_hosts",
+        action="store_true",
+        default=False,
+        help=f"Install into all {len(HOST_SPECS)} supported host directories.",
+    )
+    install_p.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Preview detected hosts and destination paths without writing any files.",
+    )
+    install_p.add_argument(
+        "--list",
+        dest="list_hosts",
+        action="store_true",
+        default=False,
+        help="List all supported coding agents and whether they are detected on this machine.",
+    )
+    install_p.add_argument(
+        "--target-dir",
+        default=None,
+        help="Custom destination directory (requires a single --host).",
+    )
+
     setup_p = subparsers.add_parser(
         "setup",
         help="Install a native Agent Skill or print optional MCP configuration.",
     )
-    setup_p.add_argument("agent", choices=[*_SKILL_ROOTS, "antigravity"], help="Target host agent.")
+    setup_p.add_argument("agent", choices=list(HOST_KEYS), help="Target host agent.")
     auto = setup_p.add_mutually_exclusive_group()
     auto.add_argument("--auto", dest="auto_mode", action="store_const", const="enable",
                       help="Enable automatic native delegation in user-wide Codex instructions.")
@@ -731,6 +872,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_run(args, console)
     if args.command == "bench":
         return _cmd_bench(args, console)
+    if args.command == "install":
+        return _cmd_install(args, console)
     if args.command == "setup":
         return _cmd_setup(args, console)
     parser.error(f"Unknown command: {args.command}")

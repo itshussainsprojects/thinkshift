@@ -7,6 +7,15 @@ reconstructed from the tagged commits.
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+### Added
+
+- Zero-arg auto-detecting `thinkshift install` command supporting **12 mainstream coding agent hosts** (`codex`, `claude`, `cursor`, `antigravity`, `gemini-cli`, `opencode`, `copilot`, `windsurf`, `kiro`, `trae`, `qwen-code`, `kimi-code`), with `--list`, `--dry-run`, `--host`, and `--all`.
+- Four memorable shorthand verb modes in `SKILL.md`: `diverge`, `review`, `patch`, and `auto`.
+- Real-record `Without vs With ThinkShift` side-by-side comparison cards (`assets/compare-dark.svg`, `assets/compare-light.svg`) and a transparent [`benchmarks/real-runs/`](./benchmarks/real-runs/README.md) Hall of Catches submission kit.
+- Unified Zeno (`@zh683`) ink-sketchbook & melting-bear visual system across banners, 4-wave animated `replay.gif`, `social-preview.png`, interactive GitHub Pages showcase, and CLI `--html-out` reports.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

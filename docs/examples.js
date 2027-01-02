@@ -165,13 +165,21 @@ const quickCmd = document.getElementById("quickCmd");
 const autoRoute = document.getElementById("autoRoute");
 function updateCommand() {
   document.getElementById("autoOption").hidden = host.value !== "codex";
+  if (host.value === "auto") {
+    $("installHint").textContent = t(
+      "Auto-detects installed hosts across 12 supported coding agents and installs the portable skill without editing global instructions. Add --dry-run to preview first.",
+      "自动探测本机已安装的 12 款主流编码 Agent 并安装便携 Skill，不修改全局指令。可加 --dry-run 先预览。"
+    );
+    quickCmd.textContent = "uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift install";
+    return;
+  }
   $("installHint").textContent = host.value === "codex" && autoRoute.checked
     ? t("This adds a removable rule to AGENTS.md or its active override. Describe tasks normally in a new chat. Host permissions and usage limits apply.",
         "该命令会向 AGENTS.md 或当前生效的覆盖文件添加可移除的规则。新开对话后直接描述任务即可，仍受宿主权限和用量限制。")
     : t("Installs the skill only. Automatic selection and native delegation depend on the host. Normal host usage applies.",
         "仅安装 Skill。自动匹配和原生委派取决于宿主，照常消耗宿主额度。");
   const flags = host.value === "antigravity" ? " --skill-only" : host.value === "codex" && autoRoute.checked ? " --auto" : "";
-  quickCmd.textContent = "uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup " + host.value + " --install" + flags;
+  quickCmd.textContent = "uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup " + host.value + " --install" + flags;
 }
 host.addEventListener("change", updateCommand);
 autoRoute.addEventListener("change", updateCommand);

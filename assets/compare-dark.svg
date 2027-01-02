@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="344" viewBox="0 0 960 344" role="img" aria-label="Without ThinkShift vs With ThinkShift — real recorded 5-call Codex run comparison">
+  <defs>
+    <pattern id="cmp-dots-d" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.95" fill="#e4e4e7" fill-opacity="0.12" />
+    </pattern>
+    <clipPath id="cmp-clip-d">
+      <rect x="2" y="2" width="950" height="334" rx="18" />
+    </clipPath>
+  </defs>
+
+  <rect x="8" y="8" width="950" height="334" rx="18" fill="#27272a" />
+  <g clip-path="url(#cmp-clip-d)">
+    <rect x="2" y="2" width="950" height="334" fill="#121316" />
+    <rect x="2" y="2" width="950" height="334" fill="url(#cmp-dots-d)" />
+  </g>
+  <rect x="2" y="2" width="950" height="334" rx="18" fill="none" stroke="#e4e4e7" stroke-opacity="0.7" stroke-width="1.6" />
+
+  <!-- Top Section Bar -->
+  <text x="28" y="34" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.9">SIDE-BY-SIDE · REAL RECORDED CODEX RUN (examples/native-review/record.json)</text>
+  <line x1="28" y1="46" x2="926" y2="46" stroke="#2e3038" stroke-width="1.2" stroke-dasharray="4 4" />
+
+  <!-- LEFT CARD: WITHOUT THINKSHIFT -->
+  <rect x="28" y="64" width="430" height="248" rx="14" fill="#18191d" stroke="#52525b" stroke-width="1.4" />
+  <circle cx="48" cy="88" r="4.5" fill="#ff5a26" />
+  <text x="62" y="92" fill="#fca5a5" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">WITHOUT THINKSHIFT · SINGLE THREAD</text>
+  <line x1="29" y1="106" x2="457" y2="106" stroke="#2e3038" stroke-width="1" stroke-dasharray="3 3" />
+
+  <rect x="44" y="122" width="398" height="38" rx="8" fill="#121316" stroke="#2e3038" stroke-width="1.1" />
+  <text x="58" y="145" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5"><tspan fill="#71717a" font-weight="700">A </tspan>Find your notes faster with improved search</text>
+
+  <rect x="44" y="168" width="398" height="44" rx="8" fill="#2a1612" stroke="#ff5a26" stroke-width="1.5" />
+  <text x="58" y="187" fill="#fca5a5" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700"><tspan fill="#ff6b3d">B </tspan>Everyone gets offline access.</text>
+  <text x="74" y="203" fill="#ff9b7a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">✕ Violates Pro-only rule (same-thread self-check misses)</text>
+
+  <rect x="44" y="220" width="398" height="38" rx="8" fill="#121316" stroke="#2e3038" stroke-width="1.1" />
+  <text x="58" y="243" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5"><tspan fill="#71717a" font-weight="700">C </tspan>To export your notes, select File, then Export CSV.</text>
+
+  <rect x="44" y="270" width="398" height="28" rx="7" fill="#1f1414" stroke="#7f1d1d" stroke-width="1.1" />
+  <text x="243" y="288" text-anchor="middle" fill="#fca5a5" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8" font-weight="600">✕ Risk: ships broken promise, or full rerun churns A &amp; C</text>
+
+  <!-- RIGHT CARD: WITH THINKSHIFT -->
+  <rect x="496" y="64" width="430" height="248" rx="14" fill="#18191d" stroke="#e4e4e7" stroke-opacity="0.76" stroke-width="1.6" />
+
+  <!-- Zeno Melting Bear lounging on top right of With ThinkShift card -->
+  <g transform="translate(154, 15) scale(0.84)">
+    <path d="M 684 58 C 682 49 690 40 699 37 C 695 28 706 20 716 27 C 726 22 739 21 747 23 C 751 13 764 15 765 27 C 777 31 791 39 798 51 C 802 57 797 62 788 62 C 766 63 702 64 688 62 C 685 61 684 60 684 58 Z" fill="#fafafa" stroke="#111214" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="723" cy="42" r="2.5" fill="#111214" />
+    <circle cx="748" cy="39" r="2.5" fill="#111214" />
+    <ellipse cx="736" cy="48" rx="7" ry="3.4" transform="rotate(-8 736 48)" fill="#fafafa" stroke="#111214" stroke-width="2.5" />
+    <path d="M 715 42 Q 724 47 730 54" fill="none" stroke="#111214" stroke-width="2.8" stroke-linecap="round" />
+  </g>
+  <path d="M 836 42 L 842 48 L 854 34" fill="none" stroke="#4ade80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+
+  <circle cx="516" cy="88" r="4.5" fill="#4ade80" />
+  <text x="530" y="92" fill="#4ade80" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700">WITH THINKSHIFT · 5 CALLS · 1/3 TOUCHED</text>
+  <line x1="497" y1="106" x2="925" y2="106" stroke="#2e3038" stroke-width="1" stroke-dasharray="3 3" />
+
+  <rect x="512" y="122" width="398" height="38" rx="8" fill="#121316" stroke="#2e3038" stroke-width="1.1" />
+  <text x="526" y="145" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8"><tspan fill="#4ade80" font-weight="700">A </tspan>Find your notes faster with improved search</text>
+  <text x="900" y="145" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">KEPT</text>
+
+  <rect x="512" y="168" width="398" height="44" rx="8" fill="#13261c" stroke="#4ade80" stroke-width="1.5" />
+  <text x="526" y="187" fill="#4ade80" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700"><tspan fill="#4ade80">B </tspan>Only Pro users get offline access.</text>
+  <text x="542" y="203" fill="#86efac" font-family="'JetBrains Mono', Consolas, monospace" font-size="10">⚡ Caught by fresh reviewer (high) · surgical 1-line fix</text>
+
+  <rect x="512" y="220" width="398" height="38" rx="8" fill="#121316" stroke="#2e3038" stroke-width="1.1" />
+  <text x="526" y="243" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8"><tspan fill="#4ade80" font-weight="700">C </tspan>To export your notes, select File, then Export CSV.</text>
+  <text x="900" y="243" text-anchor="end" fill="#71717a" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">KEPT</text>
+
+  <rect x="512" y="270" width="398" height="28" rx="7" fill="#13261c" stroke="#15803d" stroke-width="1.2" />
+  <text x="711" y="288" text-anchor="middle" fill="#86efac" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8" font-weight="700">✓ PASS · 2nd fresh reviewer approved · A &amp; C untouched</text>
+</svg>

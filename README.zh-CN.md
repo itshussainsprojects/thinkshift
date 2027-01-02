@@ -16,17 +16,39 @@
   <a href="./README.md">English</a>
 </p>
 
-# 让 Agent 自动分工，复核后只改出错的部分
+# 让 Agent 低思考大胆发散，再请一位新鲜主审红笔只改错行
 
 <p align="left">
   <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/zh683/thinkshift/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=121316&amp;color=18181b" /></a>
   <a href="https://github.com/zh683/thinkshift/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;label=release&amp;labelColor=121316&amp;color=ff5a26" /></a>
+  <a href="#3-只安装-skill"><img alt="支持 12 个主流 Agent" src="https://img.shields.io/badge/works_with-12_agents-18181b?style=flat-square&amp;labelColor=121316" /></a>
   <a href="https://zh683.github.io/thinkshift/?lang=zh"><img alt="交互回放" src="https://img.shields.io/badge/%E4%BA%A4%E4%BA%92%E5%9B%9E%E6%94%BE-live-18181b?style=flat-square&amp;labelColor=121316" /></a>
   <a href="./LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/license-MIT-fafafa?style=flat-square&amp;labelColor=121316" /></a>
   <a href="https://github.com/zh683"><img alt="Crafted by Zeno (@zh683)" src="https://img.shields.io/badge/by-Zeno_%28%40zh683%29-18181b?style=flat-square&amp;labelColor=121316" /></a>
 </p>
 
-> **安装前先看：** ThinkShift 运行在宿主 Agent 里——Codex、Claude Code、Cursor 或 Antigravity——需要宿主允许使用原生子代理。它消耗你现有的套餐额度（默认每个任务最多 8 次子调用）；「无需另配 API Key」不等于免费。简单任务由主模型直接完成，不会启动子代理。
+> **为什么需要 ThinkShift：** 全员高思考不仅又贵又慢，还会把创意磨成四平八稳的模板（*多样性塌缩*）；同线程自查则会替自己圆谎，或者整篇重写把原本写得很好的段落改坏。**ThinkShift** 让 Agent **低思考大胆发散（`diverge`）**，再交给**零聊天记录的新鲜主审（`review`）**把关，最后**只对出错条目精准修补（`patch`）**。
+
+> **安装前先看：** ThinkShift 运行在宿主 Agent 中——**支持 12 款主流编码 Agent**（Codex、Claude Code、Cursor、Antigravity、Gemini CLI、OpenCode、GitHub Copilot CLI、Windsurf、Kiro、Trae、Qwen Code、Kimi Code），需宿主允许原生子代理。消耗现有套餐额度（默认每任务最多 8 次子调用）；简单任务留在主模型直出。
+
+<p align="center">
+  <a href="https://zh683.github.io/thinkshift/?lang=zh#replay">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/compare-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/compare-light.svg" />
+      <img alt="不用 ThinkShift 与使用 ThinkShift 的实测对照：真实 5 次 Codex 调用只修错行 B，A 与 C 逐字保留" src="./assets/compare-dark.svg" width="100%" />
+    </picture>
+  </a>
+</p>
+
+### 四个张口就来的动词模式
+
+| 动词 | 行为 |
+| --- | --- |
+| `diverge` | 先以 `low` 强度大胆发散多版创意/设计方案，再请全新 `high` 主审择优收敛。 |
+| `review` | 跳过起草与改稿，直接派发零聊天记录的 `high` 独立主审，按条目 ID 列出具体问题。 |
+| `patch` | 只针对被圈出的条目按规则精准返工，已通过条目逐字保留并重新独立复核。 |
+| `auto` | 默认自适应模式：简单修改留在主模型直出，多交付/多约束任务再自动拆给原生子代理。 |
 
 **ThinkShift** 是一款适用于编程、研究、写作和策划的 [Agent Skill](./.agents/skills/thinkshift/SKILL.md)。它在现有对话中运行，**无需另配模型 API Key**。在 Codex 启用自动分工后，简单修改由主模型直接完成。复杂任务可以交给多个原生子代理，按职责分配推理强度，最后由新的子代理独立复核。
 
@@ -36,7 +58,7 @@
 
 [逐轮回放](https://zh683.github.io/thinkshift/?lang=zh#replay) · [查看五次调用的结果](./examples/native-review/record.json) · [对比三组模拟示例](https://zh683.github.io/thinkshift/?lang=zh#examples)
 
-## 先试用 · v0.5.0——不改全局配置
+## 先试用 · v0.6.0——不改全局配置
 
 按你愿意投入的程度选一步。下面三步都不会改你的用户级 Agent 指令。
 
@@ -53,22 +75,30 @@
 装有 [uv](https://docs.astral.sh/uv/) 时运行内置的更新公告演示。它使用脚本化的模拟数据，不消耗模型额度，每次行为一致：
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo release-notes
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift demo release-notes
 ```
 
 **成功的样子：** 评审标出“所有人都能离线使用”那一行，修订差异显示 `1/3 touched`（只改这一行，改为仅 Pro 可用），第二轮评审显示 `PASS`。输出中的成本和耗时是模拟值，不是真实模型用量。
 
 ### 3. 只安装 Skill
 
-**下载压缩包** · [下载 v0.5.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)。直接使用无需 Python 或 uv。
-
-**或用 uv 安装**，按所用 Agent 选一行执行。只安装 Skill 文件夹，不动你的全局指令：
+**一行自动探测安装（覆盖 12 款主流编码 Agent）**——自动扫描本机已安装的 Codex、Claude Code、Cursor、Antigravity、Gemini CLI、OpenCode、Copilot CLI、Windsurf、Kiro、Trae、Qwen Code、Kimi Code，不改动全局指令：
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup claude --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup cursor --install
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antigravity --install --skill-only
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift install
+```
+
+可先用 `--dry-run` 预览、用 `--list` 查看 12 款宿主路径，或用 `--host codex --host claude` 定向安装。
+
+**或下载压缩包** · [下载 v0.6.0 Skill 压缩包](https://github.com/zh683/thinkshift/releases/download/v0.6.0/thinkshift-skill-v0.6.0.zip)，解压后将整个 `thinkshift` 文件夹放进 [Agent 的技能目录](./integrations/codex/README.md)。直接使用无需 Python 或 uv。
+
+**或按单个宿主安装**：
+
+```sh
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup codex --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup claude --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup cursor --install
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup antigravity --install --skill-only
 ```
 
 **成功的样子：** 命令输出 `Installed ThinkShift skill in <路径>`。然后**新开对话**，用一个包含多份交付物或多条互相影响规则的任务显式调用——Codex 输入 `$thinkshift`，Claude Code 输入 `/thinkshift`。简单修改由主模型直接完成、不启动子代理是正常现象，不代表没装上。原版 v0.3.0 和 v0.4.0 可重复执行安装命令升级，请先备份自定义修改。[安装位置与排查方法](./integrations/codex/README.md)
@@ -78,7 +108,7 @@ uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup antig
 确认 Skill 好用之后，可以让 Codex 自己判断何时分工。这一步**会**改用户级配置：它安装 Skill，并在 `$CODEX_HOME/AGENTS.md`（通常是 `~/.codex/AGENTS.md`，或当前生效的覆盖文件）中添加一段带标记、可移除的规则，你的其他指令不受影响。
 
 ```sh
-uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install --auto
+uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift setup codex --install --auto
 ```
 
 **验证是否生效**——下面这条状态命令只读取配置：
@@ -357,6 +387,10 @@ thinkshift setup codex                                                # 打印�
 
 </details>
 
+## 翻车拦截墙与真实运行记录
+
+你的 Agent 曾在哪一步悄悄翻车、直到换一个新鲜主审才一眼抓包？欢迎查看 [真实实测与投稿规范](./benchmarks/real-runs/README.md)，或直接 [提交脱敏后的真实拦截案例](https://github.com/zh683/thinkshift/issues/new?template=share_example.yml)（支持中英文）。
+
 ## 开发
 
 阅读[贡献指南](./CONTRIBUTING.md)，或[提交一个评测任务](https://github.com/zh683/thinkshift/issues/new?template=benchmark_workload.yml)。
@@ -383,6 +417,7 @@ uv run pytest
 - [x] 通用 Agent Skill、产品公告示例和流水线实时进度（`v0.3.0`）
 - [x] 原生子代理按任务分配思考强度、隔离复核、定向返工及本地回执校验（`v0.4.0`）
 - [x] Codex 自动分工、按当前模型能力分配推理强度（`v0.5.0`）
+- [x] 12 款主流编码 Agent 自动探测安装（`thinkshift install`）、四大动词模式（`diverge`/`review`/`patch`/`auto`）、实测并排对照图与 Zeno 手绘视觉统一（`v0.6.0`）
 - [ ] 发布多模型真实世界 benchmark 包（Gemini / OpenAI / Anthropic / DeepSeek / Ollama）
 - [ ] 跨 prompt/模型版本的 trace 回放与回归 diff
 

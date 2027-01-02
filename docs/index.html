@@ -44,15 +44,15 @@
 <main>
   <section class="hero wrap">
     <div class="intro">
-      <a href="https://github.com/zh683/thinkshift/releases/latest" class="eyebrow"><b>v0.5.0</b> <span data-zh="开源 Agent 技能">Open-source agent skill</span><svg class="mini"><use href="#ext"/></svg></a>
-      <h1><span data-zh="一句需求，">One brief.</span><br><span data-zh="多位助手">Agents </span><em data-zh="协同。">in sync.</em></h1>
-      <p data-zh="简单任务直接完成。复杂任务由主模型分配给原生子代理，按难度选择推理强度，复核后只改出错的部分。">ThinkShift splits complex tasks across native subagents, sets reasoning effort by role, and fixes only what fails review.</p>
+      <a href="https://github.com/zh683/thinkshift/releases/latest" class="eyebrow"><b>v0.6.0</b> <span data-zh="支持 12 款主流 Agent · 开源技能">Works with 12 agents · Open-source skill</span><svg class="mini"><use href="#ext"/></svg></a>
+      <h1><span data-zh="低思考大胆发散，">Daydream cheap.</span><br><span data-zh="新鲜主审">Review </span><em data-zh="只改错行。">only what broke.</em></h1>
+      <p data-zh="全员高思考又慢又把创意磨平；同线程自查替自己圆谎。用 diverge、review、patch、auto 四个动词让原生子代理按难度分工，只修出错的那一行。">All-high thinking grinds creativity into clichés; self-review rationalizes mistakes. Steer native subagents with diverge, review, patch and auto — fixing only what fails.</p>
       <div class="actions">
         <a class="btn solid" href="#install"><span data-zh="安装 ThinkShift">Install ThinkShift</span><svg><use href="#arrow"/></svg></a>
         <a class="btn" id="watch" href="#replay"><svg class="mini"><use href="#play"/></svg><span data-zh="观看协同回放">Watch replay</span></a>
       </div>
-      <div class="fine" data-zh="运行在 Codex、Claude Code、Cursor 或 Antigravity 中，需要宿主允许原生子代理。无需额外的模型 API Key，但会消耗现有套餐额度（默认每个任务最多 8 次子调用）。">Runs in Codex, Claude Code, Cursor or Antigravity, and needs the host to allow native subagents. No extra model API key — but it uses your existing plan quota (by default at most eight child calls per task).</div>
-      <div class="cmdbar"><code>uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift setup codex --install</code></div>
+      <div class="fine" data-zh="支持 Codex、Claude Code、Cursor、Antigravity、Gemini CLI、OpenCode、Copilot CLI、Windsurf、Kiro、Trae、Qwen Code、Kimi Code（共 12 款宿主）。无需额外 API Key，消耗现有套餐额度（默认每任务最多 8 次子调用）。">Works with 12 hosts: Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, Copilot CLI, Windsurf, Kiro, Trae, Qwen Code &amp; Kimi Code. No extra API key — uses your existing plan quota (default max 8 child calls).</div>
+      <div class="cmdbar"><code>uvx --from git+https://github.com/zh683/thinkshift@v0.6.0 thinkshift install</code></div>
     </div>
     <div class="figure" aria-hidden="true"><img src="stack.svg" width="640" height="490" alt=""></div>
   </section>
@@ -133,8 +133,13 @@
       <p class="sub"><span data-zh="选择宿主，用 ">Choose a host, run the command with </span><a href="https://docs.astral.sh/uv/">uv</a><span data-zh=" 运行命令，安装后新开对话。">, then start a new chat.</span></p>
       <div class="setup">
         <select id="host" aria-label="Host agent">
+          <option value="auto">Auto-detect all installed (12 hosts)</option>
           <option value="codex">Codex</option><option value="claude">Claude Code</option>
           <option value="cursor">Cursor</option><option value="antigravity">Antigravity</option>
+          <option value="gemini-cli">Gemini CLI</option><option value="opencode">OpenCode</option>
+          <option value="copilot">GitHub Copilot CLI</option><option value="windsurf">Windsurf</option>
+          <option value="kiro">Kiro</option><option value="trae">Trae</option>
+          <option value="qwen-code">Qwen Code</option><option value="kimi-code">Kimi Code</option>
         </select>
         <label id="autoOption"><input type="checkbox" id="autoRoute"> <span data-zh="启用自动调度，更新用户级 Codex 指令">Enable automatic routing in user-wide Codex instructions</span></label>
       </div>
@@ -142,7 +147,7 @@
       <p class="sub" id="installHint"></p>
       <p class="sub" data-zh="验证：命令应输出 Installed ThinkShift skill in …，然后新开对话用复杂任务显式调用。简单任务不启动子代理是正常现象。自动分工是进阶选项，会改用户级 Codex 指令，可用 --auto-status 查看、--no-auto 关闭。">Verify: the command should print "Installed ThinkShift skill in …", then start a new chat and invoke it explicitly on a complex task. Simple tasks not spawning subagents is normal. Automatic routing is an advanced option that edits user-wide Codex instructions; check it with --auto-status and turn it off with --no-auto.</p>
       <div class="links">
-        <a href="https://github.com/zh683/thinkshift/releases/download/v0.5.0/thinkshift-skill-v0.5.0.zip" data-zh="下载 Skill 压缩包 ↓">Download skill ZIP ↓</a>
+        <a href="https://github.com/zh683/thinkshift/releases/download/v0.6.0/thinkshift-skill-v0.6.0.zip" data-zh="下载 Skill 压缩包 ↓">Download skill ZIP ↓</a>
         <a href="https://github.com/zh683/thinkshift/blob/main/integrations/codex/README.md" data-zh="安装与关闭自动调度 ↗">Setup and removal ↗</a>
         <a href="https://github.com/zh683/thinkshift/blob/main/.agents/skills/thinkshift/SKILL.md" data-zh="阅读 Skill ↗">Read the skill ↗</a>
       </div>
@@ -159,6 +164,7 @@
     <p class="sub" data-zh="欢迎用中文或英文提交一个可复现的小案例。提供一条脱敏后的需求、一条应遵守的规则和实际结果就够了。">Share a short prompt, one rule your agent should follow and what actually happened. Remove private details first. English and Chinese are welcome.</p>
     <div class="actions">
       <a class="btn solid" href="https://github.com/zh683/thinkshift/issues/new?template=share_example.yml" data-zh="提交一个案例 ↗">Share an example ↗</a>
+      <a class="btn" href="https://github.com/zh683/thinkshift/blob/main/benchmarks/real-runs/README.md" data-zh="翻车拦截墙与实测">Hall of Catches</a>
       <a class="btn" href="https://github.com/zh683/thinkshift/blob/main/CONTRIBUTING.md" data-zh="贡献指南">Contribution guide</a>
     </div>
   </section>
