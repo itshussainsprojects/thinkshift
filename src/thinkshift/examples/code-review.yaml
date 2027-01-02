@@ -1,0 +1,44 @@
+name: code-review
+
+global_invariants:
+  - Base findings only on the supplied diff or change list; label missing evidence explicitly.
+  - Preserve existing authentication behavior and public API compatibility unless a change is explicitly approved.
+  - Never claim tests were executed or a security issue was verified without evidence.
+
+stages:
+  - id: triage
+    role: Code review triager
+    effort: low
+    mode: divergent
+    prompt: Identify affected areas and plausible review risks; distinguish evidence from assumptions.
+    output_schema:
+      areas: {type: list, item: str}
+
+  - id: patch_plan
+    role: Code reviewer
+    effort: medium
+    depends_on: [triage]
+    prompt: Draft actionable findings with a concrete next step and the evidence supporting each finding.
+    item_field: findings
+    escalate_to: [high, max]
+    context_window: 1
+    output_schema:
+      findings:
+        type: list
+        item: {area: str, evidence: str, recommendation: str}
+
+review:
+  id: security_gate
+  role: Independent security and correctness reviewer
+  target_stage: patch_plan
+  effort: high
+  isolate_context: true
+  max_reworks: 2
+  min_score: 8
+  checklist:
+    - id: security
+      description: Preserve authentication and authorization checks; flag unsupported security conclusions.
+    - id: compatibility
+      description: Preserve existing public behavior and identify any backwards-incompatible change.
+    - id: test_evidence
+      description: Request missing regression tests without claiming that they ran.
