@@ -18,9 +18,13 @@
 
 # 让 Agent 自动分工，复核后只改出错的部分
 
-[![CI](https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg)](https://github.com/zh683/thinkshift/actions/workflows/ci.yml)
-[![最新版本](https://img.shields.io/github/v/release/zh683/thinkshift)](https://github.com/zh683/thinkshift/releases/latest)
-[![许可证：MIT](https://img.shields.io/github/license/zh683/thinkshift)](./LICENSE)
+<p align="left">
+  <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/zh683/thinkshift/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=121316&amp;color=18181b" /></a>
+  <a href="https://github.com/zh683/thinkshift/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;label=release&amp;labelColor=121316&amp;color=ff5a26" /></a>
+  <a href="https://zh683.github.io/thinkshift/?lang=zh"><img alt="交互回放" src="https://img.shields.io/badge/%E4%BA%A4%E4%BA%92%E5%9B%9E%E6%94%BE-live-18181b?style=flat-square&amp;labelColor=121316" /></a>
+  <a href="./LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/license-MIT-fafafa?style=flat-square&amp;labelColor=121316" /></a>
+  <a href="https://github.com/zh683"><img alt="Crafted by Zeno (@zh683)" src="https://img.shields.io/badge/by-Zeno_%28%40zh683%29-18181b?style=flat-square&amp;labelColor=121316" /></a>
+</p>
 
 > **安装前先看：** ThinkShift 运行在宿主 Agent 里——Codex、Claude Code、Cursor 或 Antigravity——需要宿主允许使用原生子代理。它消耗你现有的套餐额度（默认每个任务最多 8 次子调用）；「无需另配 API Key」不等于免费。简单任务由主模型直接完成，不会启动子代理。
 

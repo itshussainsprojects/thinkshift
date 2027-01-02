@@ -18,9 +18,13 @@
 
 # Let your agent split the work and fix only what failed
 
-[![CI](https://github.com/zh683/thinkshift/actions/workflows/ci.yml/badge.svg)](https://github.com/zh683/thinkshift/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/zh683/thinkshift)](https://github.com/zh683/thinkshift/releases/latest)
-[![License: MIT](https://img.shields.io/github/license/zh683/thinkshift)](./LICENSE)
+<p align="left">
+  <a href="https://github.com/zh683/thinkshift/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/zh683/thinkshift/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=121316&amp;color=18181b" /></a>
+  <a href="https://github.com/zh683/thinkshift/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zh683/thinkshift?style=flat-square&amp;label=release&amp;labelColor=121316&amp;color=ff5a26" /></a>
+  <a href="https://zh683.github.io/thinkshift/"><img alt="Interactive Replay" src="https://img.shields.io/badge/replay-live-18181b?style=flat-square&amp;labelColor=121316" /></a>
+  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-fafafa?style=flat-square&amp;labelColor=121316" /></a>
+  <a href="https://github.com/zh683"><img alt="Crafted by Zeno (@zh683)" src="https://img.shields.io/badge/by-Zeno_%28%40zh683%29-18181b?style=flat-square&amp;labelColor=121316" /></a>
+</p>
 
 > **Before you install:** ThinkShift runs inside a host agent — Codex, Claude Code, Cursor or Antigravity — and needs that host to allow native subagents. It uses your existing plan quota (by default at most eight child calls per task); "no extra API key" does not mean free. Simple tasks stay local and do not spawn subagents.
 
@@ -388,3 +392,7 @@ uv run pytest
 ## License
 
 MIT — see [LICENSE](./LICENSE).
+
+---
+
+<p align="center"><sub>Crafted by <a href="https://github.com/zh683"><b>Zeno (@zh683)</b></a> · Ink-sketchbook edition · <a href="https://zh683.github.io/thinkshift/">zh683.github.io/thinkshift</a></sub></p>

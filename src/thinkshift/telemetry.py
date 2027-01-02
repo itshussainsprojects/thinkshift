@@ -380,8 +380,8 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ThinkShift Trace — {escape(result.pipeline_name)} (#{escape(result.run_id)})</title>
 <style>
-  :root {{ --bg:#fafafa; --card:#ffffff; --fg:#18181b; --muted:#71717a; --border:#18181b; --soft:#f4f4f5; }}
-  body {{ margin:0; padding:32px 20px; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
+  :root {{ --bg:#fcfcf9; --card:#ffffff; --fg:#18181b; --muted:#52525b; --border:#18181b; --soft:#f3f3ee; --accent:#f34c14; }}
+  body {{ margin:0; padding:36px 20px; background-color:var(--bg); background-image:radial-gradient(rgba(24,24,27,0.09) 1px, transparent 1px); background-size:20px 20px; color:var(--fg); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
   .wrap {{ max-width:960px; margin:0 auto; }}
   .card {{ background:var(--card); border:1.6px solid var(--border); border-radius:14px; box-shadow:5px 5px 0 #18181b; padding:24px; }}
   h1 {{ margin:0 0 6px; font-size:22px; letter-spacing:-0.02em; }}
@@ -399,11 +399,11 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
   .badge {{ display:inline-block; padding:2px 8px; border-radius:6px; font:600 11px ui-monospace,Consolas,monospace; }}
   .badge.ok {{ background:#18181b; color:#fff; }}
   .badge.patch {{ background:#e4e4e7; color:#18181b; }}
-  .badge.reject {{ background:#fee2e2; color:#991b1b; }}
+  .badge.reject {{ background:#fff0e8; color:#a9310b; border:1px solid #f34c14; }}
   .kpi.estimate {{ border-style:dashed; background:transparent; }}
   .kpi.estimate .val {{ color:var(--muted); }}
   .note {{ margin-top:16px; font-size:12px; color:var(--muted); }}
-  .simulated {{ border:1.6px dashed #991b1b; color:#991b1b; border-radius:10px; padding:10px 12px; margin-bottom:16px; font-weight:600; }}
+  .simulated {{ border:1.6px dashed #f34c14; background:#fff0e8; color:#a9310b; border-radius:10px; padding:10px 12px; margin-bottom:16px; font-weight:600; }}
   .issue-row td {{ background:#fff7f7; font-size:12px; padding-left:24px; color:#52525b; }}
 </style>
 </head>
@@ -424,6 +424,7 @@ def export_run_html(result: RunResult, output_path: Path) -> Path:
         <tbody>{"".join(rows_html)}</tbody>
       </table>
       <p class="note">The all-high baseline (≈${result.baseline_all_high_cost_usd:.4f}) is estimated by re-pricing each stage at the high-effort model and scaling thought tokens/latency by formula; that run was not executed. Only the per-step rows above were observed in this run.</p>
+      <div class="sub" style="margin-top:16px;padding-top:12px;border-top:1px dashed #d4d4d8;display:flex;justify-content:space-between;align-items:center;"><span>ThinkShift · Crafted by Zeno (@zh683)</span><span>github.com/zh683/thinkshift</span></div>
     </div>
   </div>
 </body>
