@@ -1,471 +1,124 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="ThinkShift — Native multi-agent coordination">
-<defs>
-<linearGradient id="iron">
-<stop offset="0%" stop-color="#232422"/>
-<stop offset="2%" stop-color="#4b4b46"/>
-<stop offset="5%" stop-color="#3c3d37"/>
-<stop offset="46%" stop-color="#242520"/>
-<stop offset="49%" stop-color="#444540"/>
-<stop offset="51%" stop-color="#181917"/>
-<stop offset="95%" stop-color="#11120f"/>
-<stop offset="98%" stop-color="#343530"/>
-<stop offset="100%" stop-color="#11120f"/>
-</linearGradient>
-<linearGradient id="silver">
-<stop offset="0%" stop-color="#9a988e"/>
-<stop offset="1%" stop-color="#dfdfd7"/>
-<stop offset="4%" stop-color="#cbc9bf"/>
-<stop offset="45%" stop-color="#aeaea5"/>
-<stop offset="48%" stop-color="#ebebe4"/>
-<stop offset="51%" stop-color="#908e85"/>
-<stop offset="55%" stop-color="#757670"/>
-<stop offset="95%" stop-color="#6d6e6a"/>
-<stop offset="98%" stop-color="#9c9d93"/>
-<stop offset="100%" stop-color="#52534d"/>
-</linearGradient>
-<linearGradient id="lava">
-<stop offset="0%" stop-color="#aa2407"/>
-<stop offset="2%" stop-color="#ff7541"/>
-<stop offset="7%" stop-color="#ff4f0b"/>
-<stop offset="45%" stop-color="#fa4103"/>
-<stop offset="49%" stop-color="#ff7038"/>
-<stop offset="51%" stop-color="#ca2a00"/>
-<stop offset="94%" stop-color="#c42000"/>
-<stop offset="98%" stop-color="#ee4405"/>
-<stop offset="100%" stop-color="#a72202"/>
-</linearGradient>
-<linearGradient id="fire" x2=".8" y2="1">
-<stop stop-color="#ff8747"/>
-<stop offset="1" stop-color="#ff480b"/>
-</linearGradient>
-<linearGradient id="stone" x2=".5" y2="1">
-<stop stop-color="#e3e2d9"/>
-<stop offset="1" stop-color="#faf9f2"/>
-</linearGradient>
-<filter id="shadow" x="-50%" y="-80%" width="200%" height="260%">
-<feGaussianBlur stdDeviation="12"/>
-</filter>
-<pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse">
-<path d="M0 0h.9v.9H0z" fill="#171813" opacity=".22"/>
-</pattern>
-<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-<circle cx="1" cy="1" r=".8" fill="#61615c"/>
-</pattern>
-</defs>
-<rect width="1280" height="440" rx="20" fill="#1c1d1b"/>
-<rect x="664" y="16" width="593" height="400" fill="url(#dots)"/>
-<g transform="translate(660 0) scale(.91)">
-<g transform="translate(320 210)">
-<g color="#75756d" opacity=".65">
-<g transform="scale(1 1)">
-<path d="M151 90l81 -42.120000000000005v-8l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="277" cy="16.479999999999997" r="2.6" fill="currentColor"/>
-<path d="M164 71l81 -42.120000000000005v-11l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="290" cy="-5.520000000000003" r="2.6" fill="currentColor"/>
-<path d="M177 52l81 -42.120000000000005v-14l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="303" cy="-27.520000000000003" r="2.6" fill="currentColor"/>
-<path d="M190 33l81 -42.120000000000005v-17l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="316" cy="-49.52" r="2.6" fill="currentColor"/>
-<path d="M203 14l81 -42.120000000000005v-20l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="329" cy="-71.52000000000001" r="2.6" fill="currentColor"/>
-<path d="M216 -5l81 -42.120000000000005v-23l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="342" cy="-93.52000000000001" r="2.6" fill="currentColor"/>
-<path d="M60 164l85 44.2h44l40 20.8" transform="translate(0 -0)" fill="none" stroke="currentColor"/>
-<circle cx="229" cy="229" r="3" fill="currentColor"/>
-<path d="M82 164l85 44.2h44l40 20.8" transform="translate(0 -14)" fill="none" stroke="currentColor"/>
-<circle cx="251" cy="215" r="3" fill="currentColor"/>
-<path d="M104 164l85 44.2h44l40 20.8" transform="translate(0 -28)" fill="none" stroke="currentColor"/>
-<circle cx="273" cy="201" r="3" fill="currentColor"/>
-<path d="M126 164l85 44.2h44l40 20.8" transform="translate(0 -42)" fill="none" stroke="currentColor"/>
-<circle cx="295" cy="187" r="3" fill="currentColor"/>
-</g>
-<g transform="scale(-1 1)">
-<path d="M151 90l81 -42.120000000000005v-8l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="277" cy="16.479999999999997" r="2.6" fill="currentColor"/>
-<path d="M164 71l81 -42.120000000000005v-11l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="290" cy="-5.520000000000003" r="2.6" fill="currentColor"/>
-<path d="M177 52l81 -42.120000000000005v-14l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="303" cy="-27.520000000000003" r="2.6" fill="currentColor"/>
-<path d="M190 33l81 -42.120000000000005v-17l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="316" cy="-49.52" r="2.6" fill="currentColor"/>
-<path d="M203 14l81 -42.120000000000005v-20l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="329" cy="-71.52000000000001" r="2.6" fill="currentColor"/>
-<path d="M216 -5l81 -42.120000000000005v-23l45 -23.4" fill="none" stroke="currentColor"/>
-<circle cx="342" cy="-93.52000000000001" r="2.6" fill="currentColor"/>
-<path d="M60 164l85 44.2h44l40 20.8" transform="translate(0 -0)" fill="none" stroke="currentColor"/>
-<circle cx="229" cy="229" r="3" fill="currentColor"/>
-<path d="M82 164l85 44.2h44l40 20.8" transform="translate(0 -14)" fill="none" stroke="currentColor"/>
-<circle cx="251" cy="215" r="3" fill="currentColor"/>
-<path d="M104 164l85 44.2h44l40 20.8" transform="translate(0 -28)" fill="none" stroke="currentColor"/>
-<circle cx="273" cy="201" r="3" fill="currentColor"/>
-<path d="M126 164l85 44.2h44l40 20.8" transform="translate(0 -42)" fill="none" stroke="currentColor"/>
-<circle cx="295" cy="187" r="3" fill="currentColor"/>
-</g>
-</g>
-<g filter="url(#shadow)" opacity=".31">
-<rect transform="translate(0 146) matrix(1 .52 -1 .52 0 0)" x="-106" y="-106" width="212" height="212" rx="19" fill="#403829" stroke="none"/>
-</g>
-<g transform="translate(0 102)">
-<rect transform="translate(0 34) matrix(1 .52 -1 .52 0 0)" x="-104" y="-104" width="208" height="208" rx="19" fill="#14140f" stroke="none"/>
-<rect transform="translate(0 28) matrix(1 .52 -1 .52 0 0)" x="-108" y="-108" width="216" height="216" rx="19" fill="url(#iron)" stroke="none"/>
-<path d="M-204.87 0h409.74v28h-409.74z" fill="url(#iron)"/>
-<rect transform="translate(0 0) matrix(1 .52 -1 .52 0 0)" x="-108" y="-108" width="216" height="216" rx="19" fill="#56584e" stroke="#1d1e1933"/>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 112.32000000000001)">
-<rect x="24" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="30" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="36" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="42" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="48" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="54" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="60" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="66" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="72" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="78" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="84" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="90" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="96" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="102" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="108" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="114" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="120" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="126" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="132" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="138" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="144" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="150" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="156" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="162" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<rect x="168" y="4" width="4" height="19" rx="1.3" fill="#040504"/>
-<circle cx="183" cy="13" r="4" fill="#ff5d21"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 112.32000000000001)">
-<rect x="24" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="30" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="36" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="42" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="48" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="54" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="60" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="66" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="72" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="78" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="84" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="90" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="96" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="102" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="108" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="114" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="120" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="126" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="132" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="138" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="144" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="150" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="156" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="162" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<rect x="168" y="4" width="4" height="19" rx="1.3" fill="#10110d"/>
-<circle cx="183" cy="13" r="4" fill="#ff5d21"/>
-</g>
-</g>
-</g>
-<rect transform="translate(0 99) matrix(1 .52 -1 .52 0 0)" x="-95" y="-95" width="190" height="190" rx="19" fill="#0b0b09" stroke="none"/>
-<rect transform="translate(0 91) matrix(1 .52 -1 .52 0 0)" x="-97" y="-97" width="194" height="194" rx="19" fill="#1a1b17" stroke="none"/>
-<rect transform="translate(0 87) matrix(1 .52 -1 .52 0 0)" x="-98" y="-98" width="196" height="196" rx="19" fill="#393a34" stroke="none"/>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 150)">
-<rect x="16" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="22" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="28" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="34" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="40" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="46" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="52" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="58" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="64" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="70" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="76" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="82" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="88" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="94" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="100" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="106" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="112" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="118" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="124" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="130" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="136" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="142" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="148" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="154" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="160" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="166" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 150)">
-<rect x="16" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="22" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="28" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="34" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="40" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="46" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="52" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="58" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="64" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="70" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="76" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="82" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="88" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="94" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="100" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="106" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="112" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="118" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="124" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="130" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="136" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="142" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="148" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="154" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="160" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-<rect x="166" y="10" width="4" height="15" rx="1.3" fill="#aa9471"/>
-</g>
-</g>
-<g transform="translate(0 33)">
-<rect transform="translate(0 30) matrix(1 .52 -1 .52 0 0)" x="-103" y="-103" width="206" height="206" rx="19" fill="#14140f" stroke="none"/>
-<rect transform="translate(0 24) matrix(1 .52 -1 .52 0 0)" x="-107" y="-107" width="214" height="214" rx="19" fill="url(#silver)" stroke="none"/>
-<path d="M-202.87 0h405.74v24h-405.74z" fill="url(#silver)"/>
-<rect transform="translate(0 0) matrix(1 .52 -1 .52 0 0)" x="-107" y="-107" width="214" height="214" rx="19" fill="url(#stone)" stroke="#1d1e1933"/>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 111.28)">
-<rect x="30" y="8" width="13" height="6" rx="1.3" fill="#292a25"/>
-<rect x="45" y="8" width="13" height="6" rx="1.3" fill="#292a25"/>
-<rect x="60" y="8" width="13" height="6" rx="1.3" fill="#292a25"/>
-<rect x="75" y="8" width="13" height="6" rx="1.3" fill="#292a25"/>
-<rect x="34" y="10" rx="1" width="7" height="2" fill="#ff7649"/>
-<rect x="129" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="134" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="139" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="144" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="149" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="154" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="159" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="164" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="169" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-<rect x="174" y="4" width="3" height="14" rx="1.3" fill="#353633"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 111.28)">
-<rect x="26" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="30" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="34" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="38" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="42" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="46" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="50" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="54" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="58" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="62" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="66" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="70" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="74" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="78" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="82" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="86" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="90" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="94" y="4" width="2" height="14" rx="1.3" fill="#666660"/>
-<rect x="145" y="8" width="14" height="7" rx="1.3" fill="#1f201d"/>
-<rect x="161" y="8" width="14" height="7" rx="1.3" fill="#1f201d"/>
-</g>
-</g>
-</g>
-<g filter="url(#shadow)" opacity=".53">
-<rect transform="translate(0 30) matrix(1 .52 -1 .52 0 0)" x="-84" y="-84" width="168" height="168" rx="19" fill="#352416" stroke="none"/>
-</g>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 68)">
-<rect x="21" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="27" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="33" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="39" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="45" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="51" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="57" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="63" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="69" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="75" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="81" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="87" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="93" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="99" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="105" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="111" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="117" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="123" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="129" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="135" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="141" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="147" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="153" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 68)">
-<rect x="21" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="27" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="33" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="39" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="45" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="51" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="57" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="63" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="69" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="75" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="81" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="87" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="93" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="99" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="105" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="111" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="117" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="123" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="129" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="135" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="141" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="147" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-<rect x="153" y="8" width="4" height="19" rx="1.3" fill="#a88452"/>
-</g>
-</g>
-<g transform="translate(0 -22)">
-<rect transform="translate(0 19) matrix(1 .52 -1 .52 0 0)" x="-90" y="-90" width="180" height="180" rx="19" fill="#14140f" stroke="none"/>
-<rect transform="translate(0 13) matrix(1 .52 -1 .52 0 0)" x="-94" y="-94" width="188" height="188" rx="19" fill="url(#iron)" stroke="none"/>
-<path d="M-176.87 0h353.74v13h-353.74z" fill="url(#iron)"/>
-<rect transform="translate(0 0) matrix(1 .52 -1 .52 0 0)" x="-94" y="-94" width="188" height="188" rx="19" fill="#44433b" stroke="#1d1e1933"/>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 97.76)">
-<rect x="24" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="31" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="38" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="45" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="52" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="59" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="66" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="73" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="80" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="87" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="94" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="101" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="108" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="115" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="122" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="129" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="136" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="143" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="150" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="157" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 97.76)">
-<rect x="24" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="31" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="38" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="45" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="52" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="59" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="66" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="73" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="80" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="87" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="94" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="101" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="108" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="115" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="122" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="129" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="136" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="143" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="150" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-<rect x="157" y="2" width="5" height="8" rx="1.3" fill="#10100e"/>
-</g>
-</g>
-</g>
-<g transform="translate(0 -71)">
-<rect transform="translate(0 43) matrix(1 .52 -1 .52 0 0)" x="-96" y="-96" width="192" height="192" rx="19" fill="#14140f" stroke="none"/>
-<rect transform="translate(0 37) matrix(1 .52 -1 .52 0 0)" x="-100" y="-100" width="200" height="200" rx="19" fill="url(#lava)" stroke="none"/>
-<path d="M-188.87 0h377.74v37h-377.74z" fill="url(#lava)"/>
-<rect transform="translate(0 0) matrix(1 .52 -1 .52 0 0)" x="-100" y="-100" width="200" height="200" rx="19" fill="url(#fire)" stroke="#1d1e1933"/>
-<g transform="scale(1 1)">
-<g transform="matrix(1 -.52 0 1 0 104)">
-<rect x="34" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="40" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="46" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="52" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="58" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="64" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="70" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="76" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="82" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="88" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="94" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="100" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="106" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="112" y="6" width="4" height="22" rx="1.3" fill="#a6310e"/>
-<rect x="142" y="13" width="8" height="6" rx="1.3" fill="#521b0c"/>
-<rect x="152" y="13" width="8" height="6" rx="1.3" fill="#521b0c"/>
-<rect x="162" y="13" width="8" height="6" rx="1.3" fill="#521b0c"/>
-</g>
-</g>
-<g transform="scale(-1 1)">
-<g transform="matrix(1 -.52 0 1 0 104)">
-<g transform="translate(166 20) scale(-1 1)">
-<text font-family="monospace" font-size="12" letter-spacing="2" font-weight="bold" fill="#341c0d">TS–05</text>
-</g>
-<rect x="26" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-<rect x="35" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-<rect x="44" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-<rect x="53" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-<rect x="62" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-<rect x="71" y="13" width="7" height="6" rx="1.3" fill="#6e2009"/>
-</g>
-</g>
-</g>
-<rect transform="translate(0 -71) matrix(1 .52 -1 .52 0 0)" x="-98" y="-98" width="196" height="196" rx="19" fill="none" stroke="#ffad72"/>
-<g transform="translate(0 -71) matrix(1 .52 -1 .52 0 0)">
-<g fill="#211f19" transform="scale(1.25) translate(-50 -39)">
-<path d="M0 67 29 11h20L20 67zm30 0 29-56h20L50 67zm30 0 19-37h20L80 67Z"/>
-</g>
-<g transform="translate(77 77)">
-<circle r="5" fill="#e54b19" stroke="#ff965d"/>
-<path d="M-2 2 2 -2" stroke="#9c3517" stroke-width="1.5"/>
-</g>
-<g transform="translate(77 -77)">
-<circle r="5" fill="#e54b19" stroke="#ff965d"/>
-<path d="M-2 2 2 -2" stroke="#9c3517" stroke-width="1.5"/>
-</g>
-<g transform="translate(-77 77)">
-<circle r="5" fill="#e54b19" stroke="#ff965d"/>
-<path d="M-2 2 2 -2" stroke="#9c3517" stroke-width="1.5"/>
-</g>
-<g transform="translate(-77 -77)">
-<circle r="5" fill="#e54b19" stroke="#ff965d"/>
-<path d="M-2 2 2 -2" stroke="#9c3517" stroke-width="1.5"/>
-</g>
-</g>
-<rect transform="translate(0 -71) matrix(1 .52 -1 .52 0 0)" x="-98" y="-98" width="196" height="196" rx="19" fill="url(#grain)" stroke="none"/>
-</g>
-</g>
-<g font-family="Arial, Helvetica, sans-serif" fill="#f6f6ef">
-<g transform="translate(70 56) scale(.67)" fill="#ff5823">
-<path d="M0 67 29 11h20L20 67zm30 0 29-56h20L50 67zm30 0 19-37h20L80 67Z"/>
-</g>
-<text x="157" y="94" font-family="monospace" letter-spacing="2.7" font-size="18">NATIVE AGENT SKILL</text>
-<text x="62" y="222" font-size="115" font-weight="bold" letter-spacing="-7">ThinkShift</text>
-<text x="70" y="294" font-size="34" letter-spacing="-.9">One brief. Agents in sync.</text>
-<text x="71" y="366" fill="#bbbcb1" font-size="23">Split the work. Review together. Fix only what fails.</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="276" viewBox="0 0 960 276" role="img" aria-label="ThinkShift v0.5.0 by Zeno (@zh683) — One brief. Agents in sync.">
+  <defs>
+    <pattern id="ts5-dots-d" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#e4e4e7" fill-opacity="0.14" />
+    </pattern>
+    <clipPath id="ts5-clip-d">
+      <rect x="2" y="2" width="950" height="266" rx="18" />
+    </clipPath>
+    <style>
+      @keyframes bobBear { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(2px); } }
+      @keyframes floatZ { 0%, 100% { opacity: 0.35; transform: translateY(0px); } 50% { opacity: 1; transform: translateY(-3px); } }
+      @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+      @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+      .bear { animation: bobBear 3.4s ease-in-out infinite; }
+      .zzz { animation: floatZ 2.8s ease-in-out infinite; }
+      .flow { stroke-dasharray: 4 4; animation: dashFlow 1.4s linear infinite; }
+      .pulse { animation: pulseDot 2.2s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <!-- Tactile Sketchbook Offset Shadow -->
+  <rect x="8" y="8" width="950" height="266" rx="18" fill="#27272a" />
+  <g clip-path="url(#ts5-clip-d)">
+    <rect x="2" y="2" width="950" height="266" fill="#121316" />
+    <rect x="2" y="2" width="950" height="266" fill="url(#ts5-dots-d)" />
+  </g>
+  <rect x="2" y="2" width="950" height="266" rx="18" fill="none" stroke="#e4e4e7" stroke-opacity="0.72" stroke-width="1.8" />
+
+  <!-- LEFT COLUMN: Brand Identity + Zeno Signature -->
+  <rect x="38" y="28" width="332" height="26" rx="13" fill="#1c1e22" stroke="#d4d4d8" stroke-opacity="0.52" stroke-width="1.2" />
+  <circle cx="53" cy="41" r="3.6" fill="#ff5a26" class="pulse" />
+  <text x="65" y="45" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.8" font-weight="600" letter-spacing="0.3">v0.5.0 · native subagents · auto-routing</text>
+
+  <text x="38" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <tspan fill="#fafafa" font-size="52" font-weight="800" letter-spacing="-1.6">ThinkShift</tspan>
+    <tspan fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" font-weight="500" dx="12">by Zeno (@zh683)</tspan>
+  </text>
+  <!-- Hand-drawn Ink Squiggle + Red-Ink Accent -->
+  <path d="M 38 118 Q 100 112 162 118 T 288 115" fill="none" stroke="#fafafa" stroke-opacity="0.86" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M 294 115 Q 316 112 338 116" fill="none" stroke="#ff5a26" stroke-width="2.8" stroke-linecap="round" />
+
+  <text x="40" y="150" fill="#fafafa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700">One brief. Agents in sync.</text>
+  <text x="40" y="174" fill="#a1a1aa" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">Diverge low · fresh isolated review · fix only what failed.</text>
+
+  <!-- Host Pills Strip -->
+  <rect x="38" y="194" width="70" height="24" rx="6" fill="#18191d" stroke="#52525b" stroke-width="1.1" />
+  <text x="73" y="210" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">Codex</text>
+
+  <rect x="116" y="194" width="102" height="24" rx="6" fill="#18191d" stroke="#52525b" stroke-width="1.1" />
+  <text x="167" y="210" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">Claude Code</text>
+
+  <rect x="226" y="194" width="72" height="24" rx="6" fill="#18191d" stroke="#52525b" stroke-width="1.1" />
+  <text x="262" y="210" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">Cursor</text>
+
+  <rect x="306" y="194" width="108" height="24" rx="6" fill="#18191d" stroke="#ff5a26" stroke-opacity="0.78" stroke-width="1.2" />
+  <text x="360" y="210" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="600">Antigravity</text>
+
+  <text x="40" y="244" fill="#71717a" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5">
+    <tspan fill="#fafafa" font-weight="700">$</tspan>
+    <tspan fill="#d4d4d8"> uvx --from git+https://github.com/zh683/thinkshift@v0.5.0 thinkshift demo</tspan>
+  </text>
+
+  <!-- RIGHT COLUMN: Sketchbook Orchestration Whiteboard + Zeno Melting Bear -->
+  <rect x="498" y="64" width="424" height="184" rx="14" fill="#27272a" />
+  <rect x="493" y="59" width="424" height="184" rx="14" fill="#18191d" stroke="#d4d4d8" stroke-opacity="0.74" stroke-width="1.6" />
+
+  <!-- Zeno's Signature Melting Blob Bear Lounging on Top Right of Whiteboard -->
+  <g transform="translate(88, 1)">
+    <g class="bear">
+      <path d="M 684 58 C 682 49 690 40 699 37 C 695 28 706 20 716 27 C 726 22 739 21 747 23 C 751 13 764 15 765 27 C 777 31 791 39 798 51 C 802 57 797 62 788 62 C 766 63 702 64 688 62 C 685 61 684 60 684 58 Z" fill="#fafafa" stroke="#111214" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="723" cy="42" r="2.2" fill="#111214" />
+      <circle cx="748" cy="39" r="2.2" fill="#111214" />
+      <ellipse cx="736" cy="48" rx="7" ry="3.4" transform="rotate(-8 736 48)" fill="#fafafa" stroke="#111214" stroke-width="2.4" />
+      <path d="M 715 42 Q 724 47 730 54" fill="none" stroke="#111214" stroke-width="2.6" stroke-linecap="round" />
+    </g>
+  </g>
+  <text x="892" y="34" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" class="zzz">zZz</text>
+  <path d="M 750 24 L 752 30 L 758 32 L 752 34 L 750 40 L 748 34 L 742 32 L 748 30 Z" fill="#ff5a26" class="zzz" />
+
+  <!-- Whiteboard Window Header -->
+  <circle cx="513" cy="78" r="3.5" fill="none" stroke="#a1a1aa" stroke-width="1.2" />
+  <circle cx="526" cy="78" r="3.5" fill="none" stroke="#a1a1aa" stroke-width="1.2" />
+  <circle cx="539" cy="78" r="3.5" fill="#ff5a26" />
+  <text x="556" y="82" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" letter-spacing="0.8">NATIVE SUBAGENT LOOP · 5 CALLS</text>
+  <line x1="494" y1="93" x2="916" y2="93" stroke="#3f3f46" stroke-width="1" stroke-dasharray="3 3" />
+
+  <!-- Wave 1: Parallel Draft (LOW/MED) -->
+  <rect x="512" y="109" width="110" height="44" rx="8" fill="#121316" stroke="#a1a1aa" stroke-width="1.3" />
+  <text x="567" y="126" text-anchor="middle" fill="#a1a1aa" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">WAVE 1 · DIVERGE</text>
+  <text x="567" y="143" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700">Draft A, C</text>
+
+  <line x1="622" y1="131" x2="646" y2="131" stroke="#e4e4e7" stroke-width="1.5" class="flow" />
+  <polygon points="651,131 644,127.5 644,134.5" fill="#e4e4e7" />
+
+  <!-- Wave 2: Fresh Isolated Review (HIGH) -->
+  <rect x="653" y="109" width="120" height="44" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5" />
+  <text x="713" y="126" text-anchor="middle" fill="#52525b" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="600">FRESH REVIEW</text>
+  <text x="713" y="143" text-anchor="middle" fill="#121316" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="800">HIGH · ISO</text>
+
+  <line x1="773" y1="131" x2="797" y2="131" stroke="#ff5a26" stroke-width="1.6" class="flow" />
+  <polygon points="802,131 795,127.5 795,134.5" fill="#ff5a26" />
+
+  <!-- Red-Ink Flag B Badge -->
+  <rect x="804" y="109" width="96" height="44" rx="8" fill="#2a1612" stroke="#ff5a26" stroke-width="1.5" />
+  <text x="852" y="126" text-anchor="middle" fill="#ff9b7a" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">FLAGGED</text>
+  <text x="852" y="143" text-anchor="middle" fill="#ff6b3d" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="800">Only B</text>
+
+  <!-- Down from Flagged B to Targeted Patch -->
+  <line x1="852" y1="153" x2="852" y2="177" stroke="#ff5a26" stroke-width="1.5" class="flow" />
+  <polygon points="852,182 848.5,175 855.5,175" fill="#ff5a26" />
+
+  <!-- Wave 3: Targeted Patch Only B -->
+  <rect x="688" y="184" width="212" height="44" rx="8" fill="#27272a" stroke="#fafafa" stroke-width="1.4" />
+  <text x="794" y="201" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">WAVE 3 · A &amp; C UNTOUCHED</text>
+  <text x="794" y="218" text-anchor="middle" fill="#fafafa" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="700">⚡ Patch 1/3 · Fix B</text>
+
+  <!-- Left to Final PASS -->
+  <line x1="688" y1="206" x2="652" y2="206" stroke="#4ade80" stroke-width="1.5" class="flow" />
+  <polygon points="647,206 654,202.5 654,209.5" fill="#4ade80" />
+
+  <rect x="512" y="184" width="133" height="44" rx="8" fill="#13261c" stroke="#4ade80" stroke-width="1.4" />
+  <text x="578" y="201" text-anchor="middle" fill="#86efac" font-family="'JetBrains Mono', Consolas, monospace" font-size="9">WAVE 4 · VERIFIED</text>
+  <text x="578" y="218" text-anchor="middle" fill="#4ade80" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="800">✓ PASS · 3/3</text>
 </svg>
