@@ -39,6 +39,7 @@ from thinkshift.providers import (
     MockProvider,
     ModelProvider,
     OpenAIProvider,
+    make_azure_openai_provider,
     make_deepseek_provider,
     make_ollama_provider,
     make_openrouter_provider,
@@ -65,6 +66,7 @@ PROVIDER_CHOICES = [
     "deepseek",
     "ollama",
     "openrouter",
+    "azure-openai",
 ]
 
 
@@ -93,6 +95,8 @@ def _make_provider(
         return make_ollama_provider(model=model, base_url=base_url)
     if lowered == "openrouter":
         return make_openrouter_provider(model=model, base_url=base_url)
+    if lowered == "azure-openai":
+        return make_azure_openai_provider(model=model, base_url=base_url)
     raise ValueError(
         f"Unsupported provider '{name}'. Choose from: {', '.join(PROVIDER_CHOICES)}."
     )
@@ -308,6 +312,7 @@ _PROVIDER_API_KEY_ENV: dict[str, str] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
+    "azure-openai": "AZURE_OPENAI_API_KEY",
 }
 
 
@@ -394,7 +399,11 @@ def _mcp_server_entry(
         else (
             "anthropic"
             if provider == "anthropic"
-            else ("openai" if provider in ("openai", "deepseek", "ollama", "openrouter") else "")
+            else (
+                "openai"
+                if provider in ("openai", "deepseek", "ollama", "openrouter", "azure-openai")
+                else ""
+            )
         )
     )
     pkg_spec = (
