@@ -196,6 +196,26 @@ DEEPSEEK_API_KEY=... uvx --from "thinkshift[openai] @ git+https://github.com/zh6
 uvx --from "thinkshift[openai] @ git+https://github.com/zh683/thinkshift.git@v0.5.0" thinkshift demo release-notes --provider ollama --async
 ```
 
+For Azure OpenAI v1, from a checkout containing the preset, set your own Azure key
+in the environment, the Azure resource endpoint, and the chat-completions deployment name:
+
+```bash
+export AZURE_OPENAI_ENDPOINT=https://YOUR-RESOURCE.openai.azure.com
+export AZURE_OPENAI_DEPLOYMENT=YOUR-DEPLOYMENT
+uv run --extra openai thinkshift demo release-notes --provider azure-openai
+```
+
+Set `AZURE_OPENAI_API_KEY` securely before running; the preset never falls back to
+`OPENAI_API_KEY`. `--base-url` and `--model` override the endpoint and deployment.
+The full `/openai/v1/` URL is also accepted. This uses a single deployment for all
+effort tiers and omits provider-specific `reasoning_effort`; choose a deployment
+that supports JSON-object chat completions. Token costs reported from deployment names
+are estimates, not Azure billing data. No legacy versioned Azure API or
+Microsoft Entra authentication is implemented by this preset. See
+[Microsoft's v1 endpoint guide](https://learn.microsoft.com/en-us/azure/developer/ai/how-to/switching-endpoints).
+For MCP setup, supply the same endpoint and deployment (or inherit the variables)
+and make the Azure key available to the MCP process.
+
 Or install into your Python project:
 
 ```bash
