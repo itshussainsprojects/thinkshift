@@ -1,10 +1,12 @@
-"""First-class OpenAI-compatible provider presets for DeepSeek, local Ollama, and OpenRouter."""
+"""First-class OpenAI-compatible provider presets for DeepSeek, Ollama, OpenRouter, and Azure OpenAI."""
 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlsplit
 
 from thinkshift.effort import DEEPSEEK_REASONING_EFFORT, Effort
 from thinkshift.providers.openai_provider import OpenAIProvider
@@ -133,4 +135,55 @@ def make_openrouter_provider(
         model_by_effort=mapping,
     )
     provider.name = "openrouter"
+    return provider
+
+
+def _azure_v1_url(endpoint: str) -> str:
+    """Normalize an Azure resource endpoint without accepting other credential destinations."""
+    error = "Azure OpenAI v1 endpoint must be an HTTPS Azure resource URL, optionally /openai/v1/"
+    try:
+        parsed = urlsplit(endpoint)
+        hostname = parsed.hostname or ""
+        port = parsed.port
+    except ValueError:
+        raise ValueError(error) from None
+    if (
+        parsed.scheme != "https"
+        or not re.fullmatch(
+            r"[a-z0-9][a-z0-9-]*\.(?:openai\.azure\.com|services\.ai\.azure\.com)", hostname
+        )
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or parsed.query
+        or parsed.fragment
+        or parsed.path.rstrip("/") not in ("", "/openai/v1")
+    ):
+        raise ValueError(error)
+    return f"https://{hostname}/openai/v1/"
+
+
+def make_azure_openai_provider(
+    *,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    model: str | None = None,
+) -> OpenAIProvider:
+    """Use an Azure OpenAI v1 chat-completions deployment, without implicit public model IDs."""
+    resolved_key = (api_key or os.environ.get("AZURE_OPENAI_API_KEY") or "").strip()
+    if not resolved_key:
+        raise ValueError("Azure OpenAI requires AZURE_OPENAI_API_KEY (or api_key=...).")
+    endpoint = (base_url or os.environ.get("AZURE_OPENAI_ENDPOINT") or "").strip()
+    if not endpoint:
+        raise ValueError("Azure OpenAI requires AZURE_OPENAI_ENDPOINT (or base_url=...).")
+    deployment = (model or os.environ.get("AZURE_OPENAI_DEPLOYMENT") or "").strip()
+    if not deployment:
+        raise ValueError("Azure OpenAI requires AZURE_OPENAI_DEPLOYMENT (or model=...).")
+    provider = OpenAIProvider(
+        api_key=resolved_key,
+        base_url=_azure_v1_url(endpoint),
+        model=deployment,
+        reasoning_effort_by_effort={tier: None for tier in Effort},
+    )
+    provider.name = "azure-openai"
     return provider
