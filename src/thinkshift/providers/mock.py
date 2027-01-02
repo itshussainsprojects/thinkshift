@@ -117,11 +117,67 @@ class MockProvider(ModelProvider):
 
     def _built_in_scenario(self, request: ProviderRequest) -> dict[str, Any]:
         pipeline = str(request.metadata.get("pipeline", ""))
+        if pipeline == "code-review":
+            return self._code_review_scenario(request)
         if pipeline == "release-notes":
             return self._release_notes_scenario(request)
         if "api-spec" in pipeline or request.stage_id in ("requirements", "api_spec", "architect_gate"):
             return self._api_spec_scenario(request)
         return self._storyboard_scenario(request)
+
+    def _code_review_scenario(self, request: ProviderRequest) -> dict[str, Any]:
+        """Script a synthetic review; do not claim to have inspected a real PR."""
+        compatibility = {
+            "area": "compatibility",
+            "evidence": "Synthetic fixture: no change to the existing response contract is shown.",
+            "recommendation": "Preserve the existing response contract.",
+        }
+        corrected = {
+            "area": "tests",
+            "evidence": "Synthetic fixture: no regression test results are supplied.",
+            "recommendation": "Request authentication regression tests before approval.",
+        }
+        unsupported = {
+            **corrected,
+            "recommendation": "Treat authentication regression tests as already passing.",
+        }
+        if request.kind == "stage" and request.stage_id == "triage":
+            return {"areas": ["authentication", "API compatibility", "test evidence"]}
+        if request.kind == "stage" and request.stage_id == "patch_plan":
+            high = request.effort in (Effort.HIGH, Effort.MAX)
+            return {"findings": [compatibility, corrected if high else unsupported]}
+        if request.kind == "patch" and request.target_indices == (1,):
+            return {
+                "patches": [
+                    {
+                        "index": 1,
+                        "item": corrected,
+                        "rationale": "Do not invent test results.",
+                    }
+                ]
+            }
+        if request.kind == "review":
+            artifact = request.metadata.get("artifact")
+            if artifact == {"findings": [compatibility, corrected]}:
+                return ReviewVerdict(
+                    decision="approve", score=9, summary="[MOCK] Findings respect fixture evidence."
+                ).model_dump()
+            if artifact == {"findings": [compatibility, unsupported]}:
+                return ReviewVerdict(
+                    decision="reject",
+                    score=6,
+                    summary="[MOCK] Test status is unsupported.",
+                    issues=[
+                        ReviewIssue(
+                            target="findings[1]",
+                            rule="test_evidence",
+                            severity=ReviewSeverity.BLOCKER,
+                            reason="No test results were supplied in the synthetic fixture.",
+                            fix_hint="Request tests rather than claiming they passed.",
+                        )
+                    ],
+                ).model_dump()
+        raise ValueError("MockProvider has no built-in code-review fixture for this request.")
 
     def _release_notes_scenario(self, request: ProviderRequest) -> dict[str, Any]:
         """Only recognize the bundled fixture. Never approve arbitrary user copy."""
