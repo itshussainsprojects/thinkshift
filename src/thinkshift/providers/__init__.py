@@ -14,6 +14,7 @@ from thinkshift.providers.gemini import GeminiProvider
 from thinkshift.providers.mock import MockProvider
 from thinkshift.providers.openai_provider import OpenAIProvider
 from thinkshift.providers.presets import (
+    make_azure_openai_provider,
     make_deepseek_provider,
     make_ollama_provider,
     make_openrouter_provider,
@@ -30,6 +31,7 @@ __all__ = [
     "ProviderRequest",
     "ProviderResponse",
     "StructuredOutputError",
+    "make_azure_openai_provider",
     "make_deepseek_provider",
     "make_ollama_provider",
     "make_openrouter_provider",
