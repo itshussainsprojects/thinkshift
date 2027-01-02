@@ -306,3 +306,104 @@ def test_codex_default_routing(effort: Effort) -> None:
     assert resp.model == f"codex:{expected_model}"
     assert commands[0][commands[0].index("-m") + 1] == expected_model
     assert f"model_reasoning_effort={expected_effort}" in commands[0]
+
+
+@pytest.mark.parametrize("effort", list(Effort))
+def test_azure_openai_preset_uses_deployment_and_omits_unsupported_effort(
+    effort: Effort,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+
+    from thinkshift.providers import make_azure_openai_provider
+
+    captured: dict[str, Any] = {}
+    client_args: dict[str, Any] = {}
+
+    def fake_openai(**kwargs: Any) -> Any:
+        client_args.update(kwargs)
+        return _openai_stub(captured)
+
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=fake_openai))
+    monkeypatch.setenv("AZURE_OPENAI_API_KEY", "azure-test-key")
+    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://test-resource.openai.azure.com")
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "test-deployment")
+    monkeypatch.setenv("OPENAI_API_KEY", "not-for-azure")
+    provider = make_azure_openai_provider()
+    response = provider.generate_structured(_sample_request(effort), SampleOutput)
+    assert provider.name == "azure-openai"
+    assert response.model == "test-deployment"
+    assert response.data.answer == "ok-openai"
+    assert captured["model"] == "test-deployment"
+    assert captured["response_format"] == {"type": "json_object"}
+    assert "reasoning_effort" not in captured
+    assert client_args == {
+        "api_key": "azure-test-key",
+        "base_url": "https://test-resource.openai.azure.com/openai/v1/",
+    }
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://test-resource.openai.azure.com",
+        "https://test-resource.openai.azure.com.evil.example",
+        "https://name:secret@test-resource.openai.azure.com",
+        "https://test-resource.openai.azure.com/openai/deployments/example",
+        "https://test-resource.openai.azure.com?api-version=old",
+        "https://test-resource.openai.azure.com:1234/openai/v1",
+    ],
+)
+def test_azure_openai_refuses_non_v1_or_unsafe_endpoint(endpoint: str) -> None:
+    from thinkshift.providers import make_azure_openai_provider
+
+    with pytest.raises(ValueError, match="Azure OpenAI v1 endpoint") as exc:
+        make_azure_openai_provider(api_key="azure-test-key", base_url=endpoint, model="test")
+    assert "secret" not in str(exc.value)
+    assert "azure-test-key" not in str(exc.value)
+
+
+def test_azure_openai_requires_own_key_endpoint_and_deployment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from thinkshift.providers import make_azure_openai_provider
+
+    for name in ("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "not-for-azure")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.openai.com")
+    with pytest.raises(ValueError, match="AZURE_OPENAI_API_KEY"):
+        make_azure_openai_provider()
+    with pytest.raises(ValueError, match="AZURE_OPENAI_ENDPOINT"):
+        make_azure_openai_provider(api_key="test")
+    with pytest.raises(ValueError, match="AZURE_OPENAI_DEPLOYMENT"):
+        make_azure_openai_provider(api_key="test", base_url="https://example.openai.azure.com")
+
+
+def test_azure_openai_cli_and_mcp_entry_use_openai_extra(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from thinkshift.cli import _make_provider, _mcp_server_entry, build_parser
+
+    monkeypatch.setenv("AZURE_OPENAI_API_KEY", "test")
+    monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://env.openai.azure.com")
+    monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "env-model")
+    endpoint = "https://test-resource.services.ai.azure.com/openai/v1/"
+    args = build_parser().parse_args(
+        ["mcp", "--provider", "azure-openai", "--model", "deployment", "--base-url", endpoint]
+    )
+    provider = _make_provider(args.provider, model=args.model, base_url=args.base_url)
+    assert provider.name == "azure-openai"
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.base_url == endpoint
+    assert provider.resolve_model(Effort.MAX) == "deployment"
+    entry = _mcp_server_entry("azure-openai", model="deployment", base_url=endpoint)
+    assert "thinkshift[openai]" in entry["args"][1]
+    assert entry["args"][-6:] == [
+        "--provider",
+        "azure-openai",
+        "--model",
+        "deployment",
+        "--base-url",
+        endpoint,
+    ]
