@@ -122,6 +122,18 @@ h2{font-size:clamp(34px,3.6vw,48px);line-height:1.1;letter-spacing:-.048em;margi
   box-shadow:6px 6px 0 var(--shadow);
 }
 .player-stage .player{margin:0}
+.film-card{
+  margin-top:26px;border-radius:16px;background:var(--panel);
+  border:1.8px solid var(--edge);box-shadow:6px 6px 0 var(--shadow);overflow:hidden;
+}
+.film-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:13px 20px;border-bottom:1.4px dashed var(--edge-soft);
+  background:color-mix(in srgb,var(--wash) 55%,var(--panel));font-size:13.5px;
+}
+.film-bar>div{display:flex;align-items:center;gap:10px}
+.film-bar a{font:700 13px var(--mono);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.film-video{display:block;width:100%;height:auto;background:#0d0e11}
 .playerbar{
   padding:15px 22px;border-bottom:1.4px dashed var(--edge-soft);
   font-weight:700;background:color-mix(in srgb,var(--wash) 55%,var(--panel));
